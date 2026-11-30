@@ -427,3 +427,5 @@
 .order-success-box span{display:block;margin-top:40px;font-size:25px;letter-spacing:.17em;font-weight:800;color:#fff9f2}
 .order-success-lid{position:absolute;left:36px;top:62px;width:165px;height:40px;background:linear-gradient(120deg,#f7dec3,#c49a79);border-radius:9px;transform:rotate(-10deg) skewX(10deg);z-index:2;box-shadow:0 9px 12px #8b6b5544}
 .order-success-spark{position:absolute;color:#c49a79;font-size:40px}.spark-one{right:5px;top:13px}.spark-two{left:5px;top:52px;font-size:29px}
+
+.cart-account-block{grid-column:1/-1;min-width:0;padding:24px;border:1px solid var(--cart-line);border-radius:16px;background:var(--cart-surface);max-height:none;overflow:visible}.cart-account-block h2{margin:0 0 20px;font-size:22px}.order-checkout-sheet input{min-height:50px;background:var(--dark-control,#fff);color:var(--color-primary,#171717);border-color:var(--dark-line,#d6d6d6)}@media(max-width:959px){.cart-account-block{padding:24px 0 0;border:0;border-top:1px solid var(--cart-line);border-radius:0;background:transparent}}

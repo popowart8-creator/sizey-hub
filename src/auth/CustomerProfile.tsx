@@ -1,3 +1,4 @@
+import {maskPhone} from './phoneMask';
 import {LegalLink} from '../LegalLink';
 import CustomerSheet from '../CustomerSheet';
 import MenuRow from '../MenuRow';
@@ -25,13 +26,7 @@ let loyaltyFetchedAt=0;
 const PROFILE_CACHE_TTL=60_000;
 const LOYALTY_CACHE_TTL=30_000;
 function clearProfileCache(){try{localStorage.removeItem(OFFLINE_CARD_KEY)}catch{}profileEpoch++;cachedUser=null;cachedLoyalty=null;profileValidatedAt=0;loyaltyFetchedAt=0}
-function maskPhone(value:string){
- const digits=value.replace(/\D/g,'');
- const hasCountry=value.trimStart().startsWith('+7')||(/^([78])\d{10,}$/.test(digits));
- const national=hasCountry?digits.slice(1):digits;
- const local=(/^[78]\d{10}$/.test(national)?national.slice(1):national).slice(0,10);
- return '+7'+(local?' '+local.slice(0,3):'')+(local.length>3?' '+local.slice(3,6):'')+(local.length>6?'-'+local.slice(6,8):'')+(local.length>8?'-'+local.slice(8):'');
-}
+
 function AuthField({label,children,prefixOnly=false,...input}:{label:string;children?:ReactNode;prefixOnly?:boolean}&ComponentPropsWithoutRef<'input'>){
  return <div className={'auth-field'+(children?' auth-field--with-action':'')+(prefixOnly?' auth-field--prefix-only':'')}>
   <input {...input} placeholder={label}/>
