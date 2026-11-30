@@ -63,6 +63,7 @@ async function scanBonusNotifications(){
 }
 setInterval(()=>void scanBonusNotifications(),60000).unref();
 const publicOrigin=process.env.PUBLIC_ORIGIN||'https://hub.sizey.ru';
+const storefrontOrigins=[...new Set([publicOrigin,'https://sizey.ru','https://hub.sizey.ru'])];
 const blog=blogStore(directory+'/blog.sqlite');
 const blogAI=createBlogAI();
 scheduleDailyBlogDrafts({blog,blogAI,store});
@@ -77,7 +78,7 @@ const listPushCustomers=async()=>{
   return customers.map(row=>({id:row.id,phone:row.phone,name:names.get(row.phone.slice(1))||'Клиент SIZEY Hub'}));
  }finally{auth.close()}
 };
-const adminHandler=createAdmin({store,blog,blogAI,analytics,push,listPushCustomers,eventOrigin:publicOrigin,descriptionAI,keywordSuggestions,staffAuth:staffBackend(),listClients:async()=>{const rows=pool?(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE deleted_at IS NULL ORDER BY name')).rows:[];const phones=new Set(rows.map(c=>c.phone_normalized));const auth=new DatabaseSync(database,{readOnly:true});try{for(const c of auth.prepare('SELECT id,phone FROM customers').all()){const phone=c.phone.replace(/^\+/, '');if(!phones.has(phone))rows.push({id:c.id,name:'Клиент SIZEY Hub',phone_normalized:phone,hasLoyalty:false})}}finally{auth.close()}return rows},sessionDatabase:directory+'/admin-sessions.sqlite',mediaDirectory:directory+'/media'});
-const app=createAuth({database,adminHandler,push,orderStore:store,onOrderCreated:order=>push.notifyAdmins(order),getLoyaltyClient:pool?async id=>(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE id=$1 AND deleted_at IS NULL',[id])).rows[0]||null:null,loyalty:pool?createLoyaltyReader(pool):null,listLoyaltyCustomers:pool?async()=>(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE deleted_at IS NULL ORDER BY name')).rows:null,staffAuth:staffBackend(),secret:process.env.AUTH_SECRET,origin:publicOrigin});
+const adminHandler=createAdmin({store,blog,blogAI,analytics,push,listPushCustomers,eventOrigin:storefrontOrigins,descriptionAI,keywordSuggestions,staffAuth:staffBackend(),listClients:async()=>{const rows=pool?(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE deleted_at IS NULL ORDER BY name')).rows:[];const phones=new Set(rows.map(c=>c.phone_normalized));const auth=new DatabaseSync(database,{readOnly:true});try{for(const c of auth.prepare('SELECT id,phone FROM customers').all()){const phone=c.phone.replace(/^\+/, '');if(!phones.has(phone))rows.push({id:c.id,name:'Клиент SIZEY Hub',phone_normalized:phone,hasLoyalty:false})}}finally{auth.close()}return rows},sessionDatabase:directory+'/admin-sessions.sqlite',mediaDirectory:directory+'/media'});
+const app=createAuth({database,adminHandler,push,orderStore:store,onOrderCreated:order=>push.notifyAdmins(order),getLoyaltyClient:pool?async id=>(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE id=$1 AND deleted_at IS NULL',[id])).rows[0]||null:null,loyalty:pool?createLoyaltyReader(pool):null,listLoyaltyCustomers:pool?async()=>(await pool.query('SELECT id,name,phone_normalized FROM clients WHERE deleted_at IS NULL ORDER BY name')).rows:null,staffAuth:staffBackend(),secret:process.env.AUTH_SECRET,origin:storefrontOrigins});
 chmodSync(database,0o600);
 app.server.listen(8080,'0.0.0.0',()=>console.log('SIZEY password auth listening on 8080'));
