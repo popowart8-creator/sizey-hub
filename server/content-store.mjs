@@ -81,7 +81,7 @@ export function contentStore(database,{seedProducts,seedBanners,now=Date.now}={}
   const catalog=new Map(list('products').filter(p=>p.published).map(p=>[p.id,p]));
   const items=input.items.map(item=>{
    const product=catalog.get(item.id);
-   if(!product||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||typeof item.size!=='string'||!product.sizes.includes(item.size))throw new ContentError(409,'Состав корзины изменился. Обновите корзину');
+   if(!product||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||typeof item.size!=='string'||!(product.sizes.includes(item.size)||(!product.sizes.length&&item.size==='Без размера')))throw new ContentError(409,'Состав корзины изменился. Обновите корзину');
    return{id:product.id,name:product.name,size:item.size,qty:item.qty,price:product.price,img:product.img};
   });
   const total=items.reduce((sum,item)=>sum+item.price*item.qty,0);

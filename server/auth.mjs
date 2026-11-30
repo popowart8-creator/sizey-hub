@@ -1,3 +1,4 @@
+import {ContentError} from './content-store.mjs';
 import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createHash,createHmac,createCipheriv,createDecipheriv} from 'node:crypto';
@@ -187,6 +188,6 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
     return reply(200,await issueToCustomer(me,user));
    }
    reply(404,{message:'Не найдено'});
-  }catch(e){if(e.retryAfter)res.setHeader('Retry-After',String(e.retryAfter));reply(e instanceof ApiError?e.status:500,{message:e instanceof ApiError?e.message:'Сервис временно недоступен'})}
+  }catch(e){if(e.retryAfter)res.setHeader('Retry-After',String(e.retryAfter));const known=e instanceof ApiError||e instanceof ContentError;if(!known)console.error('API request failed:',e?.code||e?.name);reply(known?e.status:500,{message:known?e.message:'Сервис временно недоступен'})}
  });return{server,close:()=>db.close()};
 }
