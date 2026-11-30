@@ -66,6 +66,11 @@ if(page==='shop'){
 const analyticsScreen=panel==='delivery'?'delivery':panel==='support'?'support':checkout?(done?'order_confirmation':'checkout'):filter?'filters':fullscreen?'photo':selected?'product':passwordScreen?'password_change':search?'search':page==='profile'?authView:page==='blog'&&blogArticle?'blog_article':page;
 useScreenAnalytics(analyticsScreen,selected?.id||blogArticle||catalogCategory||'',blogArticle);
 useEffect(()=>{
+ const serverTitle=document.querySelector('title[data-server-seo]');
+ if(serverTitle){document.title='SIZEY — женская одежда в Симферополе';serverTitle.removeAttribute('data-server-seo')}
+ const serverDescription=document.querySelector<HTMLMetaElement>('meta[name="description"][data-server-seo]');
+ if(serverDescription){serverDescription.content='Сайзи — женская одежда в Симферополе и доставка по России. Коллекция магазина и ваш цифровой гардероб.';serverDescription.removeAttribute('data-server-seo')}
+ document.querySelectorAll('link[data-server-seo],script[data-server-seo]').forEach(node=>node.remove());
  const canonical=document.createElement('link');canonical.rel='canonical';
  const url=new URL('https://sizey.ru/');
  const product=selected&&liveCatalog?products.find(p=>p.id===selected.id):undefined;
