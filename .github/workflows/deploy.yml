@@ -36,6 +36,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix server
+      - run: node --test server/seo.test.mjs
       - run: npm run test:startup
       - run: npm run test:auth
       - run: npm run test:bonus-cabinet

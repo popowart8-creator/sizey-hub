@@ -1,3 +1,4 @@
+import {sitemap} from './seo.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {dirname,join as joinPath} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
@@ -53,9 +54,10 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
 
  return async(req,res,customerAccess)=>{
   const path=new URL(req.url,'http://internal').pathname;
-  if(!path.startsWith('/hub-api/blog')&&path!=='/hub-api/events'&&path!=='/hub-api/content'&&!path.startsWith('/hub-api/admin/')&&!path.startsWith('/hub-api/media/')&&!path.startsWith('/hub-api/push/'))return false;
+  if(!path.startsWith('/hub-api/blog')&&path!=='/hub-api/events'&&path!=='/hub-api/content'&&path!=='/hub-api/sitemap.xml'&&!path.startsWith('/hub-api/admin/')&&!path.startsWith('/hub-api/media/')&&!path.startsWith('/hub-api/push/'))return false;
   const reply=(status,data,setCookie)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(setCookie?{'Set-Cookie':setCookie}:{})});res.end(JSON.stringify(data))};
   try{
+   if(path==='/hub-api/sitemap.xml'&&['GET','HEAD'].includes(req.method)){const xml=sitemap(store.publicContent().products,blog?.publicList()||[]);res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:xml);return true}
    if(path.startsWith('/hub-api/push/')){
     if(!push)throw new ContentError(503,'Уведомления временно недоступны');
     if(req.method==='GET'&&path==='/hub-api/push/key'){reply(200,{key:push.publicKey});return true}
