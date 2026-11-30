@@ -5,6 +5,16 @@
         path_regexp legacyProduct ^/tproduct/[0-9]+-([0-9]+)(?:-[^/]+)?/?$
     }
     redir @legacyProduct /?product={re.legacyProduct.1} 302
+    @productPage {
+        host sizey.ru
+        path /
+        query product=*
+        method GET HEAD
+    }
+    handle @productPage {
+        rewrite * /hub-api/product-html?{http.request.uri.query}
+        reverse_proxy sizey-hub-api:8080
+    }
     handle /hub-api/* {
         reverse_proxy sizey-hub-api:8080 {
             header_up X-Real-IP {http.request.header.X-Forwarded-For}

@@ -1,3 +1,4 @@
+import {productHtml} from './seo.mjs';
 function sitemap(products,articles){
  const root='https://sizey.ru/';
  const urls=new Set([root,root+'?tab=catalog',root+'?blog=1',root+'privacy/']);
@@ -62,9 +63,19 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
 
  return async(req,res,customerAccess)=>{
   const path=new URL(req.url,'http://internal').pathname;
-  if(!path.startsWith('/hub-api/blog')&&path!=='/hub-api/events'&&path!=='/hub-api/content'&&path!=='/hub-api/sitemap.xml'&&!path.startsWith('/hub-api/admin/')&&!path.startsWith('/hub-api/media/')&&!path.startsWith('/hub-api/push/'))return false;
+  if(!path.startsWith('/hub-api/blog')&&path!=='/hub-api/events'&&path!=='/hub-api/content'&&path!=='/hub-api/sitemap.xml'&&path!=='/hub-api/product-html'&&!path.startsWith('/hub-api/admin/')&&!path.startsWith('/hub-api/media/')&&!path.startsWith('/hub-api/push/'))return false;
   const reply=(status,data,setCookie)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(setCookie?{'Set-Cookie':setCookie}:{})});res.end(JSON.stringify(data))};
   try{
+   if(path==='/hub-api/product-html'&&['GET','HEAD'].includes(req.method)){
+    const id=new URL(req.url,'http://internal').searchParams.get('product');
+    const product=/^[1-9][0-9]*$/.test(id||'')?store.publicContent().products.find(p=>String(p.id)===id):null;
+    const upstream=await fetch('http://sizey-hub/index.html',{signal:AbortSignal.timeout(4000)});
+    if(!upstream.ok)throw new ContentError(503,'Витрина временно недоступна');
+    const template=await upstream.text();
+    const html=product?productHtml(template,product):template;
+    res.writeHead(product?200:404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(!product?{'X-Robots-Tag':'noindex'}:{})});
+    res.end(req.method==='HEAD'?undefined:html);return true;
+   }
    if(path==='/hub-api/sitemap.xml'&&['GET','HEAD'].includes(req.method)){const xml=sitemap(store.publicContent().products,blog?.publicList()||[]);res.writeHead(200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:xml);return true}
    if(path.startsWith('/hub-api/push/')){
     if(!push)throw new ContentError(503,'Уведомления временно недоступны');
