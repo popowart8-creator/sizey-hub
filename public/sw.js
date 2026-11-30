@@ -75,6 +75,7 @@ self.addEventListener('fetch',event=>{
   return;
  }
  if(url.pathname==='/sw.js')return;
+ if(/^\/(privacy|consent)(\/|$)/.test(url.pathname)){return;}
  if(request.mode==='navigate'){
   // Network-first HTML on every launch. Only commit HTML when all matching boot assets are cached.
   // If offline or an incomplete release is served, keep the last fully working shell.
