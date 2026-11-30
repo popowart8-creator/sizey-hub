@@ -28,7 +28,7 @@ const StaffAccess=React.lazy(()=>import('./auth/StaffAccess'));
 const CustomerProfile=React.lazy(()=>import('./auth/CustomerProfile'));
 const BlogScreen=React.lazy(()=>import('./BlogScreen'));
 
-type Product={id:number;name:string;variantGroup?:string;variantLabel?:string;cat:string;categories:string[];price:number;img:string;gallery:string[];description:string;sizes:string[];sizeKnown:boolean;url:string;tag?:string};
+type Product={id:number;name:string;variantGroup?:string;variantLabel?:string;cat:string;categories:string[];price:number;img:string;gallery:string[];description:string;seoTitle?:string;seoDescription?:string;sizes:string[];sizeKnown:boolean;url:string;tag?:string};
 const initialProducts:Product[]=catalog;
 // Keep a random order for the home feed for the lifetime of this page load.
 const shuffleProducts=(items:Product[]):Product[]=>{
@@ -65,6 +65,27 @@ if(page==='shop'){
 }
 const analyticsScreen=panel==='delivery'?'delivery':panel==='support'?'support':checkout?(done?'order_confirmation':'checkout'):filter?'filters':fullscreen?'photo':selected?'product':passwordScreen?'password_change':search?'search':page==='profile'?authView:page==='blog'&&blogArticle?'blog_article':page;
 useScreenAnalytics(analyticsScreen,selected?.id||blogArticle||catalogCategory||'',blogArticle);
+useEffect(()=>{
+ const canonical=document.createElement('link');canonical.rel='canonical';
+ const url=new URL('https://sizey.ru/');
+ const product=selected&&liveCatalog?products.find(p=>p.id===selected.id):undefined;
+ if(product)url.searchParams.set('product',String(product.id));
+ else if(page==='catalog')url.searchParams.set('tab','catalog');
+ else if(page==='blog')url.searchParams.set('blog',blogArticle||'1');
+ canonical.href=url.href;document.head.append(canonical);
+ const title=document.title,description=document.querySelector<HTMLMetaElement>('meta[name="description"]'),previous=description?.content;
+ let structured:HTMLScriptElement|undefined;
+ if(product){
+  document.title=product.seoTitle?.trim()||product.name+' — SIZEY';
+  const plain=(product.seoDescription?.trim()||product.description||product.name+' — женская одежда SIZEY').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
+  if(description)description.content=plain;
+  structured=document.createElement('script');structured.type='application/ld+json';
+  const image=new URL(product.img,'https://sizey.ru/');
+  structured.textContent=JSON.stringify({'@context':'https://schema.org','@type':'Product',name:product.name,description:plain,sku:String(product.id),url:url.href,...(['https:','http:'].includes(image.protocol)?{image:image.href}:{}),offers:{'@type':'Offer',price:product.price,priceCurrency:'RUB',url:url.href}});
+  document.head.append(structured);
+ }
+ return()=>{canonical.remove();structured?.remove();if(product){document.title=title;if(description&&previous!==undefined)description.content=previous}};
+},[selected?.id,products,liveCatalog,page,blogArticle]);
 useEffect(()=>{if(selected)track('product_view',{productId:selected.id,...(blogSource?{articleSlug:blogSource}:{})})},[selected?.id]);
 useEffect(()=>{if(selected)track('photo_view',{productId:selected.id})},[selected?.id,imageIndex]);
 useEffect(()=>{if(filter)track('filter_open')},[filter]);
