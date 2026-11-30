@@ -21,3 +21,25 @@ html:root .product-screen:not([role="dialog"]) .detail-delivery {
   font-size: 13px;
   line-height: 1.5;
 }
+
+.product-screen .detail-description-divider {
+  height: 1px;
+  background: currentColor;
+  opacity: .14;
+  margin: 20px 0;
+}
+html:root .product-screen:not([role="dialog"]) .productmodal {
+  padding-bottom: calc(106px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.product-screen:not([role="dialog"]) .mobile-detail-cart-dock {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-background, #fff);
+}
+.product-screen:not([role="dialog"]) .mobile-detail-cart-dock .detail-cart-action {
+  margin: 0 !important;
+}
