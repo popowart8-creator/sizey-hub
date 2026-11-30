@@ -1,3 +1,4 @@
+import AuthField from './AuthField';
 import {maskPhone} from './phoneMask';
 import {LegalLink} from '../LegalLink';
 import CustomerSheet from '../CustomerSheet';
@@ -6,7 +7,7 @@ import PageHeader from '../PageHeader';
 import {track} from '../analytics';
 import HapticAction from '../HapticAction';
 import {ProfileSkeleton,BonusSkeleton,BonusHistorySkeleton} from '../Skeleton';
-import{useEffect,useState,useRef,type ChangeEvent,type ComponentPropsWithoutRef,type FormEvent,type ReactNode}from'react';
+import{useEffect,useState,useRef,type ChangeEvent,type FormEvent,type ReactNode}from'react';
 import{createPortal}from'react-dom';
 import{LogOut,RefreshCw,KeyRound,Eye,EyeOff,Gift}from'lucide-react';
 export type Customer={id:string;phone:string;mustChangePassword:boolean;phoneVerified:boolean};
@@ -27,13 +28,6 @@ const PROFILE_CACHE_TTL=60_000;
 const LOYALTY_CACHE_TTL=30_000;
 function clearProfileCache(){try{localStorage.removeItem(OFFLINE_CARD_KEY)}catch{}profileEpoch++;cachedUser=null;cachedLoyalty=null;profileValidatedAt=0;loyaltyFetchedAt=0}
 
-function AuthField({label,children,prefixOnly=false,...input}:{label:string;children?:ReactNode;prefixOnly?:boolean}&ComponentPropsWithoutRef<'input'>){
- return <div className={'auth-field'+(children?' auth-field--with-action':'')+(prefixOnly?' auth-field--prefix-only':'')}>
-  <input {...input} placeholder={label}/>
-  <label htmlFor={input.id}>{label}</label>
-  {children}
- </div>;
-}
 function PasswordField({id,label,value,onChange,creating}:{id:string;label:string;value:string;onChange:(value:string)=>void;creating:boolean}){
  const [visible,setVisible]=useState(false);
  const Icon=visible?EyeOff:Eye;
