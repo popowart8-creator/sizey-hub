@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /hub-api/
+Allow: /hub-api/sitemap.xml
+Disallow: /?tab=cart
+Disallow: /?tab=profile
+Disallow: /?tab=bonuses
+Disallow: /?tab=notifications
+Disallow: /?tab=favorites
+Disallow: /?tab=wardrobe
+Sitemap: https://sizey.ru/hub-api/sitemap.xml
