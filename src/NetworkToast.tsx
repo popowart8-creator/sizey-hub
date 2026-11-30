@@ -12,6 +12,7 @@ export default function NetworkToast(){
   let exitTimer:number|undefined;
   let stopped=false;
   let checking=false;
+  let failures=0;
   let lastKnown=navigator.onLine;
   const update=(connected:boolean)=>{
    if(stopped||connected===lastKnown)return;
@@ -25,18 +26,19 @@ export default function NetworkToast(){
   };
   const check=async()=>{
    if(checking||stopped)return;
-   if(!navigator.onLine){update(false);return}
+   if(!navigator.onLine){failures=0;update(false);return}
    checking=true;
    const controller=new AbortController();
-   const timeout=window.setTimeout(()=>controller.abort(),4500);
+   const timeout=window.setTimeout(()=>controller.abort(),8000);
    try{
     // The SW deliberately bypasses /sw.js; a unique URL prevents HTTP cache hits.
     const response=await fetch('/sw.js?connection_probe='+Date.now(),{cache:'no-store',signal:controller.signal});
-    update(response.ok&&(response.headers.get('content-type')||'').includes('javascript'));
-   }catch{update(false)}
+    // Any HTTP response proves connectivity; server errors are not an offline state.
+    if(response){failures=0;update(true)}
+   }catch{if(++failures>=3)update(false)}
    finally{window.clearTimeout(timeout);checking=false}
   };
-  const offline=()=>update(false);
+  const offline=()=>{failures=0;update(false)};
   const restored=()=>void check();
   window.addEventListener('offline',offline);
   window.addEventListener('online',restored);
