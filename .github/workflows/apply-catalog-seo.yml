@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   apply:
-    if: github.event.head_commit.message == 'Apply descriptions and SEO to 19 SIZEY catalog products'
+    if: github.event.head_commit.message == 'Apply descriptions and SEO to 12 additional SIZEY products'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

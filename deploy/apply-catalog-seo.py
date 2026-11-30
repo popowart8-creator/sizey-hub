@@ -19,10 +19,10 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: apply-catalog-seo.py deploy/catalog-seo-updates.json")
     updates = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    if not isinstance(updates, list) or len(updates) != 19:
-        raise RuntimeError("Expected exactly 19 product patches")
+    if not isinstance(updates, list) or len(updates) != 12:
+        raise RuntimeError("Expected exactly 12 product patches")
     ids = [p["id"] for p in updates]
-    if len(set(ids)) != 19:
+    if len(set(ids)) != 12:
         raise RuntimeError("Duplicate product IDs in input")
     for p in updates:
         if set(p) != {"id", "expectedName", *ALLOWED}:
