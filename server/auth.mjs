@@ -93,7 +93,7 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
    const path=new URL(req.url,'http://internal').pathname;
    if(adminHandler&&await adminHandler(req,res,(me,id,confirmation)=>customerAccess(me,id,confirmation,true)))return;
    if(req.method==='GET'&&path==='/hub-api/health')return reply(200,{ok:true,authMethod:'password',loyaltyConfigured:!!loyalty,employeeCabinetIntegration:!!getLoyaltyClient});
-   if(req.method==='POST'){if(req.headers.origin!==origin)throw new ApiError(403,'Недопустимый источник запроса');if(!String(req.headers['content-type']).startsWith('application/json'))throw new ApiError(415,'Ожидается JSON')}
+   if(req.method==='POST'){if(!(Array.isArray(origin)?origin:[origin]).includes(req.headers.origin))throw new ApiError(403,'Недопустимый источник запроса');if(!String(req.headers['content-type']).startsWith('application/json'))throw new ApiError(415,'Ожидается JSON')}
    if(req.method==='POST'&&path==='/hub-api/auth/register'){
     limit('register-ip',ip(req),5,3600000);const b=await body(req),phone=normalizePhone(b.phone);
     if(b.consent!==true)throw new ApiError(400,'Подтвердите согласие на обработку данных');

@@ -60,7 +60,7 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
     if(!push)throw new ContentError(503,'Уведомления временно недоступны');
     if(req.method==='GET'&&path==='/hub-api/push/key'){reply(200,{key:push.publicKey});return true}
     if(req.method!=='POST')throw new ContentError(405,'Метод не поддерживается');
-    if(req.headers.origin!==eventOrigin)throw new ContentError(403,'Недопустимый источник запроса');
+    if(!(Array.isArray(eventOrigin)?eventOrigin:[eventOrigin]).includes(req.headers.origin))throw new ContentError(403,'Недопустимый источник запроса');
     if(!String(req.headers['content-type']).startsWith('application/json'))throw new ContentError(415,'Ожидается JSON');
     const key=hash('push:'+String(req.headers['x-real-ip']||req.socket.remoteAddress)),minute=Math.floor(now()/60000);
     const rate=ingestRates.get(key);
@@ -75,7 +75,7 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
    if(path==='/hub-api/events'){
     if(!analytics)throw new ContentError(503,'Аналитика не подключена');
     if(req.method!=='POST')throw new ContentError(405,'Метод не поддерживается');
-    if(req.headers.origin!==eventOrigin)throw new ContentError(403,'Недопустимый источник запроса');
+    if(!(Array.isArray(eventOrigin)?eventOrigin:[eventOrigin]).includes(req.headers.origin))throw new ContentError(403,'Недопустимый источник запроса');
     if(!String(req.headers['content-type']).startsWith('application/json'))throw new ContentError(415,'Ожидается JSON');
     const key=hash(String(req.headers['x-real-ip']||req.socket.remoteAddress)),minute=Math.floor(now()/60000);
     const rate=ingestRates.get(key);if(rate?.minute===minute&&rate.count>=120)throw new ContentError(429,'Слишком много событий');
