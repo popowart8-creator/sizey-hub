@@ -77,7 +77,10 @@ export function contentStore(database,{seedProducts,seedBanners,now=Date.now}={}
  function createOrder(input,customer){
   if(!input||!Array.isArray(input.items)||input.items.length<1||input.items.length>40)fail('Корзина пуста или слишком велика');
   const email=String(input.email||'').trim(),address=String(input.address||'').trim(),name=customer?'':String(input.name||'').trim(),phone=customer?customer.phone:String(input.phone||'').trim();
-  if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||address.length<5||address.length>500||!customer&&(name.length<2||name.length>160||!/^\\+?[0-9 ()-]{10,22}$/.test(phone)))fail('Заполните контактные данные и корректный адрес доставки');
+  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail('Укажите корректную электронную почту');
+  if(address.length<5||address.length>500)fail('Укажите полный адрес доставки');
+  if(!customer&&(name.length<2||name.length>160))fail('Укажите имя (не менее двух символов)');
+  if(!customer&&!/^\+?[0-9 ()-]{10,22}$/.test(phone))fail('Укажите корректный номер телефона');
   const catalog=new Map(list('products').filter(p=>p.published).map(p=>[p.id,p]));
   const items=input.items.map(item=>{
    const product=catalog.get(item.id);

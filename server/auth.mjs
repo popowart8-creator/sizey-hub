@@ -155,6 +155,7 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
     const customer=current(req);
     limit('order-attempt-v2',customer?'customer:'+customer.id:'guest:'+ip(req),customer?20:60,3600000);
     const data=await body(req);
+    if(data.authenticated===true&&!customer)throw new ApiError(401,'Сессия истекла. Войдите в аккаунт повторно.');
     const result=orderStore.createOrder(data,customer?publicUser(customer):null);
     if(onOrderCreated)void Promise.resolve().then(()=>onOrderCreated(result)).catch(error=>console.error('Order push:',error.message));
     return reply(201,{order:result});
