@@ -1030,3 +1030,10 @@ html[data-hero-tone="dark"] .home-logo img {
  html:root body :is(.home-logo,.global-search,.home-search,.page-top>.icon-control,.product-back,.product-favorite-toolbar){top:calc(max(env(safe-area-inset-top,0px), 20px) + 20px)!important}
  html:root body .page-top:has(>.icon-control){padding-top:calc(max(env(safe-area-inset-top,0px),20px) + 88px)!important}
 }}
+
+/* Search opens in place rather than flying across the viewport. */
+@media(max-width:959px){
+ html:root body .search-screen{animation:sizey-search-fade 220ms ease-out both!important;z-index:100!important}
+ @keyframes sizey-search-fade{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){html:root body .search-screen{animation:none!important}}
