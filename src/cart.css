@@ -433,3 +433,5 @@
 
 
 .cart-account-block.authcard--native{box-sizing:border-box}.cart-account-block.authcard--native form{gap:0}.cart-account-block.authcard--native h2{margin:0 0 16px}.cart-account-block.authcard--native .order-checkout-legal{margin-top:12px}
+
+.cart-account-block.authcard--native h2{margin-bottom:8px}.cart-account-description{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--cart-muted,var(--color-secondary,#777))}
