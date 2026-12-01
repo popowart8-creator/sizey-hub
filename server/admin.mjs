@@ -276,6 +276,7 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
    else if(path==='/hub-api/admin/options'&&req.method==='POST')reply(200,store.mutateOptions(await body(req),user.id));
    else if(path==='/hub-api/admin/products/delete'&&req.method==='POST')reply(200,store.deleteProduct(await body(req),user.id));
    else if(path==='/hub-api/admin/products/order'&&req.method==='POST')reply(200,store.moveProduct(await body(req),user.id));
+   else if(req.method==='POST'&&path==='/hub-api/admin/orders/delete'){if(req.headers.origin!==origin)throw new ContentError(403,'Недопустимый источник запроса');reply(200,store.deleteOrder(await body(req),user.id))}
    else if(req.method==='GET'&&path==='/hub-api/admin/orders')reply(200,{orders:store.orders()});
    else if(req.method==='GET'&&path==='/hub-api/admin/activity')reply(200,{activity:store.summary().recent});
    else if(req.method==='POST'&&path==='/hub-api/admin/images'){const value=storeImage(mediaDirectory,await body(req,4300000));store.audit(user.id,'upload-image',value.split('/').pop());reply(201,{url:value})}

@@ -73,3 +73,5 @@
  .clients-list-toolbar>.primary{grid-column:1;min-width:0;white-space:normal}
  .clients-list-toolbar>.icon-button{grid-column:2;width:44px;min-width:44px;padding:0}
 }
+
+.admin-order-item{display:flex;align-items:center;gap:12px;padding:8px 0}.admin-order-item img{width:64px;height:80px;object-fit:cover;border-radius:8px;flex-shrink:0}.admin-order-item a{display:inline-flex;align-items:center;gap:6px;color:inherit}.admin-order-item small{display:block;margin-top:5px;opacity:.75}
