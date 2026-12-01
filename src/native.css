@@ -991,31 +991,29 @@ html[data-hero-tone="dark"] .home-logo img {
 /* Unified iOS glass surfaces without external drop shadows. */
 @supports (-webkit-touch-callout: none) {
  @media(max-width:959px) {
-  html:root body .global-search .profile-notification-button,
-  html:root body nav.tabbar.tabbar--ios {
+  html:root body .global-search .profile-notification-button {
    background:rgba(255,255,255,.48)!important;
    border:1px solid rgba(255,255,255,.65)!important;
    backdrop-filter:blur(22px) saturate(180%)!important;
    -webkit-backdrop-filter:blur(22px) saturate(180%)!important;
    box-shadow:none!important;
   }
-  html:root body nav.tabbar.tabbar--ios .tab.is-active {
-   background:rgba(255,255,255,.38)!important;
-   box-shadow:none!important;
-  }
   html:root body .global-search .profile-notification-button:active {filter:brightness(.92)}
  }
  @media(max-width:959px) and (prefers-color-scheme:dark) {
-  html:root body .global-search .profile-notification-button,
-  html:root body nav.tabbar.tabbar--ios {
+  html:root body .global-search .profile-notification-button {
    background:rgba(45,45,48,.55)!important;
    border-color:rgba(255,255,255,.19)!important;
    color:#fff;
   }
-  html:root body nav.tabbar.tabbar--ios .tab.is-active {background:rgba(255,255,255,.12)!important}
  }
  @media(max-width:959px) and (prefers-reduced-transparency:reduce) {
-  html:root body .global-search .profile-notification-button,
-  html:root body nav.tabbar.tabbar--ios {background:var(--color-background,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html:root body .global-search .profile-notification-button {background:var(--color-background,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ }
+}
+
+@supports (-webkit-touch-callout: none) {
+ @media(max-width:959px) {
+  html:root body .global-search .round-search,html:root body .home-search .round-search {box-shadow:none!important}
  }
 }
