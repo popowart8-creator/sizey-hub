@@ -4,8 +4,8 @@ import './NetworkToast.css';
 
 // iOS installed PWAs do not reliably dispatch online/offline events.
 export default function NetworkToast(){
- const [online,setOnline]=useState(navigator.onLine);
- const [visible,setVisible]=useState(!navigator.onLine);
+ const [online,setOnline]=useState(true);
+ const [visible,setVisible]=useState(false);
  const [leaving,setLeaving]=useState(false);
  useEffect(()=>{
   let hideTimer:number|undefined;
@@ -13,7 +13,7 @@ export default function NetworkToast(){
   let stopped=false;
   let checking=false;
   let failures=0;
-  let lastKnown=navigator.onLine;
+  let lastKnown=true;
   const update=(connected:boolean)=>{
    if(stopped||connected===lastKnown)return;
    lastKnown=connected;
@@ -26,7 +26,6 @@ export default function NetworkToast(){
   };
   const check=async()=>{
    if(checking||stopped)return;
-   if(!navigator.onLine){failures=0;update(false);return}
    checking=true;
    const controller=new AbortController();
    const timeout=window.setTimeout(()=>controller.abort(),8000);
@@ -38,7 +37,7 @@ export default function NetworkToast(){
    }catch{if(++failures>=3)update(false)}
    finally{window.clearTimeout(timeout);checking=false}
   };
-  const offline=()=>{failures=0;update(false)};
+  const offline=()=>void check();
   const restored=()=>void check();
   window.addEventListener('offline',offline);
   window.addEventListener('online',restored);

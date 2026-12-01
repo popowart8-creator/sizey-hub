@@ -81,8 +81,8 @@ self.addEventListener('fetch',event=>{
   // If offline or an incomplete release is served, keep the last fully working shell.
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE);
-   const fallback=()=>cache.match('/') .then(response=>response||cache.match('/offline.html')||Response.error());
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+   const fallback=()=>(async()=>await cache.match('/')||await cache.match('/offline.html')||Response.error())();
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
     const response=await fetch(request,{cache:'no-store',signal:controller.signal});
     if(!response.ok)return await fallback();
@@ -92,7 +92,7 @@ self.addEventListener('fetch',event=>{
      if(await cache.match(asset))return true;
      try{const res=await fetch(asset,{cache:'no-store',signal:controller.signal});if(!res.ok)return false;await cacheResponse(cache,new Request(asset,{credentials:'same-origin'}),res);return !!(await cache.match(asset))}catch{return false}
     }));
-    if(!complete.every(Boolean))return await fallback();
+    if(!assets.length||!complete.every(Boolean))return await fallback();
     await cache.put('/',new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
     return response;
    }catch{return await fallback()}
