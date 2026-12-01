@@ -145,8 +145,8 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
    }
    if(req.method==='POST'&&path==='/hub-api/orders'){
     if(!orderStore)throw new ApiError(503,'Оформление заказов временно недоступно');
-    limit('order-ip',ip(req),10,3600000);
     const customer=current(req);
+    limit('order-attempt-v2',customer?'customer:'+customer.id:'guest:'+ip(req),customer?20:60,3600000);
     const data=await body(req);
     const result=orderStore.createOrder(data,customer?publicUser(customer):null);
     if(onOrderCreated)void Promise.resolve().then(()=>onOrderCreated(result)).catch(error=>console.error('Order push:',error.message));
