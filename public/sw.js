@@ -92,7 +92,7 @@ self.addEventListener('fetch',event=>{
      if(await cache.match(asset))return true;
      try{const res=await fetch(asset,{cache:'no-store',signal:controller.signal});if(!res.ok)return false;await cacheResponse(cache,new Request(asset,{credentials:'same-origin'}),res);return !!(await cache.match(asset))}catch{return false}
     }));
-    if(!assets.length||!complete.every(Boolean))return await fallback();
+    if(!complete.every(Boolean))return await fallback();
     await cache.put('/',new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
     return response;
    }catch{return await fallback()}
