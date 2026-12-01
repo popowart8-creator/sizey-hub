@@ -1022,7 +1022,7 @@ html[data-hero-tone="dark"] .home-logo img {
 @media(max-width:959px){
  html:root body .home-logo img{box-shadow:none!important;text-shadow:none!important;filter:brightness(0)!important}
  html:root[data-hero-tone="dark"] body .home-logo img{filter:brightness(0) invert(1)!important}
- html:root body .home-logo{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px)!important;z-index:90;height:44px;display:flex;align-items:center}
+ html:root body .home-logo{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px)!important;z-index:90;height:44px;display:flex;align-items:center}
  html:root body :is(.global-search .round-search,.home-search .round-search,.global-search .profile-notification-button,.page-top>.icon-control,.product-back,.product-favorite-toolbar){box-sizing:border-box;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;display:grid;place-items:center}
  html:root body :is(.global-search .round-search,.home-search .round-search,.global-search .profile-notification-button,.page-top>.icon-control,.product-back,.product-favorite-toolbar) svg{width:24px!important;height:24px!important;stroke-width:1.7!important;filter:none!important}
 }
