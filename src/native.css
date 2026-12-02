@@ -1037,3 +1037,12 @@ html[data-hero-tone="dark"] .home-logo img {
  @keyframes sizey-search-fade{from{opacity:0}to{opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){html:root body .search-screen{animation:none!important}}
+
+/* Mobile scroll indicators and clipped glass toolbar surfaces. */
+@media(max-width:959px){
+ html,body,body *{scrollbar-width:none!important}
+ html::-webkit-scrollbar,body::-webkit-scrollbar,body *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+ html:root body .tab-screen:has(> .home-intro) > .home-products>.filterbar>.chips{padding-inline:16px!important}
+ html:root body .home-products>.filterbar>.chips::after{content:none!important;display:none!important;flex:none!important;min-width:0!important}
+ html:root body :is(.global-search .round-search,.home-search .round-search,.global-search .profile-notification-button,.page-top>.icon-control,.search-top>.icon-control:first-child,.product-back,.product-favorite-toolbar,.fullscreen-close,.overlay .productmodal>.close){box-shadow:none!important;filter:none!important;clip-path:circle(50%);border-radius:50%!important;overflow:hidden!important}
+}
