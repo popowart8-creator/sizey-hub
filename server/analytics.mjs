@@ -5,7 +5,7 @@ import {ContentError} from './content-store.mjs';
 const DAY=86400000,offset=10800000;
 export const eventKinds=['session_start','screen_view','product_view','search','favorite_add','favorite_remove','cart_add','checkout_start','banner_click','engagement','scroll_depth','size_select','photo_view','photo_zoom','filter_open','filter_select','cart_quantity','cart_remove','login_success','register_success','password_change','logout','support_click','install_prompt','install_close','install_accept','blog_article_open','blog_product_click','blog_collection_click'];
 const screens=['shop','catalog','cart','favorites','profile','wardrobe','blog','blog_article','search','product','photo','checkout','order_confirmation','filters','delivery','support','login','register','password_change','install'];
-export const channels=['direct','search','internal','referral','social','advertising','email','unknown','untracked'];
+export const channels=['direct','search','internal','referral','social','advertising','email','messenger','qr','sms','unknown','untracked'];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const invalid=()=>{throw new ContentError(400,'Некорректное событие')};
 export function validateEvents(body){
@@ -28,7 +28,7 @@ export function validateEvents(body){
   if(e.depth!==undefined&&(![25,50,75,100].includes(e.depth)||e.kind!=='scroll_depth'))invalid();
   if(['engagement','scroll_depth'].includes(e.kind)&&(!e.viewId||!e.screen))invalid();
   if(e.kind==='engagement'&&!e.activeMs||e.kind==='scroll_depth'&&!e.depth)invalid();
-  if(e.source!==undefined){const s=e.source;if(!s||typeof s!=='object'||Object.keys(s).some(k=>!['type','detail'].includes(k))||!channels.includes(s.type)||typeof s.detail!=='string'||s.detail.length>100||!/^([a-z][a-z0-9-]*|(?:[a-z0-9-]+\.)+[a-z]{2,24})$/.test(s.detail))invalid();if(s.type!=='referral'&&!['direct','google','yandex','bing','duckduckgo','vk','telegram','instagram','facebook','tiktok','youtube','pinterest','sizey','other','unknown','untracked'].includes(s.detail))invalid()}
+  if(e.source!==undefined){const s=e.source;if(!s||typeof s!=='object'||Object.keys(s).some(k=>!['type','detail'].includes(k))||!channels.includes(s.type)||typeof s.detail!=='string'||s.detail.length>100||!/^([a-z][a-z0-9-]*|(?:[a-z0-9-]+\.)+[a-z]{2,24})$/.test(s.detail))invalid();if(s.type==='internal'&&/^([a-z0-9-]+\.)*sizey\.ru$/.test(s.detail)?false:s.type!=='referral'&&!['direct','google','yandex','bing','duckduckgo','vk','telegram','instagram','facebook','tiktok','youtube','pinterest','sizey','other','unknown','untracked','whatsapp','max','viber','ok','mailru','qr','sms','email','pwa','browser','same-site','reddit','linkedin'].includes(s.detail))invalid()}
   return e;
  });
 }
