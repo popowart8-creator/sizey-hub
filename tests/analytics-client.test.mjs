@@ -12,5 +12,10 @@ test('acquisition keeps only known channels and base domains, never paths or UTM
  ['','https://hub.sizey.ru/?utm_medium=email&utm_source=private-person','email','other'],
  ['https://private-person.example.com/path?phone=123','https://hub.sizey.ru/','referral','example.com'],
  ['https://mail.google.com/mail/private','https://hub.sizey.ru/','email','other'],
- ['https://sizey.ru/private','https://hub.sizey.ru/','internal','sizey'],
+ ['https://sizey.ru/private','https://hub.sizey.ru/','internal','sizey.ru'],
+ ['https://hub.sizey.ru/product','https://hub.sizey.ru/','direct','same-site'],
+ ['https://t.me/channel','https://hub.sizey.ru/','messenger','telegram'],
+ ['','https://hub.sizey.ru/?utm_source=whatsapp','messenger','whatsapp'],
+ ['','https://hub.sizey.ru/?utm_medium=qr','qr','qr'],
+ ['','https://hub.sizey.ru/?utm_medium=sms','sms','sms'],
  ['','https://hub.sizey.ru/','direct','direct']]){const value=x.acquisition(referrer,href);assert.equal(value.type,type);assert.equal(value.detail,detail);assert.ok(!JSON.stringify(value).includes('private'))}});
