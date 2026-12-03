@@ -21,3 +21,9 @@
 .ap-search-analytics .ap-search-empty strong{display:block;font-size:14px;line-height:1.4;font-weight:600;color:#3b4531;margin:0}
 .ap-search-analytics .ap-search-empty p{font-size:12px;line-height:1.6;color:#778071;margin:0;overflow-wrap:anywhere}
 @media(max-width:540px){.ap-search-analytics .ap-search-empty{margin:0 16px 16px;padding:18px}}
+
+.ap-blog-analytics .ap-panel-heading{flex-wrap:wrap}
+.ap-blog-analytics .ap-caption{white-space:normal}
+.ap-blog-note{margin:0;padding:16px 24px 22px;border-top:1px solid var(--ap-line);font-size:11px;line-height:1.6;color:#6e7864;white-space:normal;overflow-wrap:anywhere}
+.ap-os[open]>summary>svg{transform:rotate(180deg)}
+@media(max-width:760px){.ap-blog-note{padding:14px 16px 18px}.ap-blog-analytics .ap-panel-heading{gap:8px}.ap-blog-analytics .ap-panel-heading>.ap-caption{padding-left:38px}}
