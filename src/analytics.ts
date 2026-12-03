@@ -3,21 +3,28 @@ type Details={screen?:string;productId?:number;results?:number;viewId?:string;ac
 type Source={type:string;detail:string};
 type Event=Details&{id:string;visitor:string;session:string;kind:Kind;device:string;formFactor:string;mode:string;source:Source};
 export function acquisition(referrer:string,href:string):Source{
- try{const url=new URL(href),medium=(url.searchParams.get('utm_medium')||'').toLowerCase(),rawSource=(url.searchParams.get('utm_source')||'').toLowerCase();
- const provider=(text:string)=>/^(google|google\.)/.test(text)?'google':/^(yandex|ya\.)/.test(text)?'yandex':/^(bing|bing\.)/.test(text)?'bing':/duckduckgo/.test(text)?'duckduckgo':/^(vk|vkontakte|vk\.)/.test(text)?'vk':/^(tg|telegram|t\.me)/.test(text)?'telegram':/^instagram/.test(text)?'instagram':/^(fb|facebook|facebook\.)/.test(text)?'facebook':/^tiktok/.test(text)?'tiktok':/^youtube/.test(text)?'youtube':/^pinterest/.test(text)?'pinterest':'other';
- if(['cpc','ppc','paid','paidsearch','paid_search','display','banner','retargeting','cpm','paid_social'].includes(medium)||url.searchParams.has('gclid')||url.searchParams.has('yclid'))return{type:'advertising',detail:url.searchParams.has('gclid')?'google':url.searchParams.has('yclid')?'yandex':provider(rawSource)};
- if(['email','e-mail','newsletter'].includes(medium))return{type:'email',detail:'other'};
- if(['social','social-network','social_media'].includes(medium))return{type:'social',detail:provider(rawSource)};
- if(!referrer)return{type:rawSource||medium?'unknown':'direct',detail:rawSource||medium?'unknown':'direct'};
- const host=new URL(referrer).hostname.toLowerCase().replace(/^www\./,'');
- if(host==='sizey.ru'||host.endsWith('.sizey.ru'))return{type:'internal',detail:'sizey'};
- if(['mail.google.com','outlook.live.com','mail.yandex.ru','mail.yahoo.com'].some(domain=>host===domain||host.endsWith('.'+domain)))return{type:'email',detail:'other'};
- if(/(^|\.)google\.[a-z.]+$/.test(host))return{type:'search',detail:'google'};
- if(/(^|\.)(yandex\.[a-z]+|ya\.ru)$/.test(host))return{type:'search',detail:'yandex'};
- if(/(^|\.)bing\.com$/.test(host))return{type:'search',detail:'bing'};
- if(/(^|\.)duckduckgo\.com$/.test(host))return{type:'search',detail:'duckduckgo'};
- const social=[['vk.com','vk'],['vk.ru','vk'],['t.me','telegram'],['telegram.org','telegram'],['instagram.com','instagram'],['facebook.com','facebook'],['fb.com','facebook'],['tiktok.com','tiktok'],['youtube.com','youtube'],['pinterest.com','pinterest']].find(([domain])=>host===domain||host.endsWith('.'+domain));if(social)return{type:'social',detail:social[1]};
- // Only a registrable domain: never a full URL, path, query, port or subdomain.
+ try{
+ const url=new URL(href),medium=(url.searchParams.get('utm_medium')||'').trim().toLowerCase(),raw=(url.searchParams.get('utm_source')||'').trim().toLowerCase();
+ const normalize=(h:string)=>h.toLowerCase().replace(/^www\./,'');
+ const host=referrer?normalize(new URL(referrer).hostname):'';
+ const match=(h:string,d:string)=>h===d||h.endsWith('.'+d);
+ const providers:Record<string,string[]>={google:['google','google.com','google.ru','googleads','google_ads'],yandex:['yandex','yandex.ru','ya.ru','direct','yandex_direct'],bing:['bing','bing.com'],duckduckgo:['duckduckgo','duckduckgo.com'],vk:['vk','vkontakte','vk.com','vk.ru','vk_ads'],telegram:['tg','telegram','t.me','telegram.org'],whatsapp:['wa','whatsapp','wa.me','whatsapp.com'],max:['max','max.ru'],viber:['viber','viber.com'],instagram:['instagram','ig','instagram.com'],facebook:['fb','facebook','facebook.com','fb.com'],tiktok:['tiktok','tiktok.com'],youtube:['youtube','youtube.com','youtu.be'],pinterest:['pinterest','pinterest.com'],ok:['ok','ok.ru','odnoklassniki'],reddit:['reddit','reddit.com'],linkedin:['linkedin','linkedin.com'],mailru:['mail.ru','mailru']};
+ const provider=(h:string)=>Object.entries(providers).find(([,aliases])=>aliases.some(d=>match(h,d)))?.[0]||(/(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(h)?'google':/(^|\.)yandex\.[a-z]{2,3}$/.test(h)?'yandex':'other');
+ const group=(p:string)=>['telegram','whatsapp','max','viber'].includes(p)?'messenger':['google','yandex','bing','duckduckgo'].includes(p)?'search':['vk','instagram','facebook','tiktok','youtube','pinterest','ok','reddit','linkedin'].includes(p)?'social':'unknown';
+ const p=provider(raw),hp=provider(host);
+ if(['cpc','ppc','paid','paidsearch','paid_search','display','banner','retargeting','cpm','paid_social','cpa','cpl'].includes(medium)||['gclid','yclid','gbraid','wbraid'].some(k=>url.searchParams.has(k)))return{type:'advertising',detail:url.searchParams.has('yclid')?'yandex':['gclid','gbraid','wbraid'].some(k=>url.searchParams.has(k))?'google':p};
+ if(['qr','qrcode','qr_code'].includes(medium)||raw==='qr')return{type:'qr',detail:'qr'};
+ if(['sms','text'].includes(medium))return{type:'sms',detail:'sms'};
+ if(['email','e-mail','newsletter'].includes(medium))return{type:'email',detail:p};
+ if(['messenger','chat','im'].includes(medium))return{type:'messenger',detail:p};
+ if(['social','social-network','social_media'].includes(medium))return{type:group(p)==='messenger'?'messenger':'social',detail:p};
+ if(['organic','search'].includes(medium))return{type:'search',detail:p};
+ if(raw&&group(p)!=='unknown')return{type:group(p),detail:p};
+ if(host===normalize(url.hostname))return{type:'direct',detail:'same-site'};
+ if(host==='sizey.ru'||host.endsWith('.sizey.ru'))return{type:'internal',detail:host};
+ if(['mail.google.com','outlook.live.com','mail.yandex.ru','mail.yahoo.com','e.mail.ru'].some(d=>match(host,d)))return{type:'email',detail:'other'};
+ if(group(hp)!=='unknown')return{type:group(hp),detail:hp};
+ if(!host)return{type:raw||medium?'unknown':'direct',detail:raw||medium?'unknown':'direct'};
  const parts=host.split('.'),count=/\.(co\.uk|com\.au|co\.jp|com\.br|com\.cn)$/.test(host)?3:2,domain=parts.slice(-count).join('.');
  if(!/^(?:[a-z0-9-]+\.)+[a-z]{2,24}$/.test(domain)||domain.length>100)return{type:'unknown',detail:'unknown'};
  return{type:'referral',detail:domain};
