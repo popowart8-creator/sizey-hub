@@ -1,0 +1,45 @@
+name: Publish SIZEY product metadata routing
+on:
+  push:
+    branches: [deploy/sizey-product-seo-20261204]
+    paths: [.github/workflows/publish-product-seo-route.yml]
+permissions:
+  contents: read
+concurrency:
+  group: sizey-production
+  cancel-in-progress: false
+jobs:
+  route:
+    if: github.repository == 'popowart8-creator/sizey-hub' && github.event.head_commit.message == 'Publish only the SIZEY product metadata route'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install standard SSH client helper
+        run: |
+          command -v sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Validate, apply and verify inner storefront route
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SSHPASS"
+          known=$(mktemp)
+          trap 'rm -f "$known"' EXIT
+          python3 - "$known" <<'PY'
+          import base64, os, sys
+          from pathlib import Path
+          raw = os.environ['SSH_KNOWN_HOSTS'].replace('\\n', '\n').replace('\\r', '\r').replace('\\ufeff', '')
+          keys = [value for value in raw.split() if value.startswith('AAAAC3NzaC1lZDI1NTE5')]
+          assert len(keys) == 1
+          key = base64.b64decode(keys[0], validate=True)
+          assert len(key) == 51 and key[:15] == b'\x00\x00\x00\x0bssh-ed25519'
+          Path(sys.argv[1]).write_text('95.181.213.9 ssh-ed25519 ' + keys[0] + '\n')
+          PY
+          sshpass -e ssh -o ConnectTimeout=20 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known" \
+            -o PubkeyAuthentication=no -o PreferredAuthentications=password \
+            root@95.181.213.9 'python3 -u -' < deploy/publish-product-seo-route.py
