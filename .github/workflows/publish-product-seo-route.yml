@@ -45,3 +45,4 @@ jobs:
             root@95.181.213.9 'python3 -u -' < deploy/publish-product-seo-route.py
 
 # Normalize Caddy adaptation file paths before comparing to active config.
+# Create the private backup using the built-in file opener.
