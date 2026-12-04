@@ -239,7 +239,7 @@ with tempfile.TemporaryDirectory(prefix='sizey-seo-') as tmp:
             sys.exit('Config changed concurrently; nothing changed.')
         backup = Path(tmp).name + '.Caddyfile'
         backup_path = active.with_name('before-' + backup)
-        with backup_path.open('xb', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
+        with open(backup_path, 'xb', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
             f.write(original)
         attempted = touched = False
         try:
