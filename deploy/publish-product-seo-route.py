@@ -154,6 +154,34 @@ def caddy(*argv):
     return command('docker', 'exec', container, 'caddy', *argv)
 def verify():
     check('https://sizey.ru', 'https://sizey.ru', 2)
+def normalize_adapted(obj, temp_config):
+    # Caddy injects the loaded Caddyfile path into each file server's hide list.
+    if isinstance(obj, dict):
+        if obj.get('handler') == 'file_server' and isinstance(obj.get('hide'), list):
+            obj['hide'] = [mounted if path == temp_config else path for path in obj['hide']]
+        for item in obj.values():
+            normalize_adapted(item, temp_config)
+    elif isinstance(obj, list):
+        for item in obj:
+            normalize_adapted(item, temp_config)
+
+def diff_keys(a, b, prefix=''):
+    if a == b:
+        return []
+    if isinstance(a,dict) and isinstance(b,dict):
+        keys = []
+        for k in sorted(a.keys() | b.keys()):
+            # Print field names only, not matcher values or handler settings.
+            if not re.fullmatch(r'[a-zA-Z0-9_]+', k):
+                k = None
+            if k is None or k not in a or k not in b:
+                keys.append(prefix + '.<different fields>')
+            else:
+                keys.extend(diff_keys(a[k], b[k], prefix + '.' + k))
+        return keys[:12]
+    if isinstance(a,list) and isinstance(b,list) and len(a) == len(b):
+        return [key for i,(x,y) in enumerate(zip(a,b)) for key in diff_keys(x,y,prefix+'['+str(i)+']')][:12]
+    return [prefix]
 def write_active(value):
     with active.open('r+b') as f:
         f.write(value)
@@ -194,12 +222,19 @@ with tempfile.TemporaryDirectory(prefix='sizey-seo-') as tmp:
             candidates[name] = remote + '/' + name
         adapted = {name: json.loads(caddy('adapt','--adapter','caddyfile','--config',candidates[name]))
                    for name in ('before.Caddyfile','after.Caddyfile')}
+        for name, config in adapted.items():
+            normalize_adapted(config, candidates[name])
         current = json.loads(live)
         if current == adapted['after.Caddyfile']:
             sys.exit('The SEO route is already loaded. Investigate the outer proxy; nothing changed.')
         if current != adapted['before.Caddyfile']:
+            print('Config differences:', ', '.join(diff_keys(current, adapted['before.Caddyfile'])), flush=True)
             sys.exit('Other active Caddy settings differ from the expected baseline; nothing changed.')
-        caddy('validate','--adapter','caddyfile','--config',candidates['after.Caddyfile'])
+        next_config = '/'.join([remote,'after.json'])
+        path = Path(tmp) / 'after.json'
+        path.write_text(json.dumps(adapted['after.Caddyfile']))
+        command('docker','cp',str(path),container+':'+next_config)
+        caddy('validate','--config',next_config)
         if read_live() != live or active.read_bytes() != original:
             sys.exit('Config changed concurrently; nothing changed.')
         backup = Path(tmp).name + '.Caddyfile'
@@ -209,7 +244,7 @@ with tempfile.TemporaryDirectory(prefix='sizey-seo-') as tmp:
         attempted = touched = False
         try:
             attempted = True
-            caddy('reload','--adapter','caddyfile','--config',candidates['after.Caddyfile'])
+            caddy('reload','--config',next_config)
             verify()
             if active.read_bytes() != original:
                 raise RuntimeError('File changed concurrently; refusing to overwrite.')
@@ -220,11 +255,13 @@ with tempfile.TemporaryDirectory(prefix='sizey-seo-') as tmp:
                     raise RuntimeError('Container mount did not see the persisted file.')
             print('Product route applied and verified.')
         except BaseException:
-            if touched:
-                write_active(original)
-            if attempted:
-                caddy('reload','--config',candidates['before.json'])
-                print('Original Caddy config restored.', flush=True)
+            try:
+                if touched:
+                    write_active(original)
+            finally:
+                if attempted:
+                    caddy('reload','--config',candidates['before.json'])
+                    print('Original Caddy configuration reloaded.', flush=True)
             raise
     finally:
         with contextlib.suppress(Exception):
