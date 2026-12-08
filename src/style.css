@@ -130,3 +130,5 @@
 .customer-sheet .customer-sheet-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .customer-sheet .customer-sheet-header h2{min-width:0}
 .customer-sheet .customer-sheet-body{flex:0 0 auto;min-height:auto;overflow:visible;overscroll-behavior:none;touch-action:auto}
+
+.sale-price{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sale-price del{color:#858585;font-size:.8em;font-weight:400;text-decoration:line-through}
