@@ -132,3 +132,5 @@
 .customer-sheet .customer-sheet-body{flex:0 0 auto;min-height:auto;overflow:visible;overscroll-behavior:none;touch-action:auto}
 
 .sale-price{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sale-price del{color:#858585;font-size:.8em;font-weight:400;text-decoration:line-through}
+
+.sale-price:has(del){color:#d32f2f}.sale-price:has(del) del{color:#858585}
