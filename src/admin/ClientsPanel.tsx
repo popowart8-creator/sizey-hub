@@ -13,7 +13,7 @@ type Client={id:string;name:string;phone?:string;phoneNormalized?:string;loyalty
 type Transaction={id?:string;type?:string;amount?:number;bonusAmount?:number;createdAt?:string};
 type Props={onExpired:()=>void;openScannerOnMount?:boolean};
 async function request(path:string,method='GET',body?:unknown){
- const response=await fetch('/hub-api/admin/loyalty'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+ const response=await fetch('/hub-api/admin/loyalty'+path,{method,credentials:'same-origin',cache:'no-store',...(method==='DELETE'?{headers:{'Content-Type':'application/json'}}:body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
  let result:any;
  try{result=await response.json()}catch{throw new Error('Бонусная система вернула некорректный ответ')}
  if(!response.ok)throw Object.assign(new Error(result.message||'Ошибка загрузки клиентов'),{status:response.status});
@@ -24,12 +24,14 @@ const phone=(client:Client)=>client.phone||client.phoneNormalized||'—';
 const normalizedPhone=(value:string)=>value.replace(/\D/g,'').replace(/^8(?=\d{10}$)/,'7');
 const balance=(value?:number)=>typeof value==='number'?value.toLocaleString('ru-RU'):'—';
 
+function splitClientName(client:Client){const [lastName='',firstName='',...rest]=(client.name||'').trim().split(/\s+/);return {lastName:firstName?lastName:'',firstName:firstName||lastName,middleName:rest.join(' '),phone:client.phone||client.phoneNormalized||''}}
 function ClientDrawer({client,onClose,onExpired,onSaved,quickDebit=false}:{client:Client;onClose:()=>void;onExpired:()=>void;onSaved:()=>void;quickDebit?:boolean}){
  const [birthDate,setBirthDate]=useState('');
  const [activating,setActivating]=useState(false),[activated,setActivated]=useState<Client|null>(null);
- const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[form,setForm]=useState({name:client.name||'',phone:client.phone||client.phoneNormalized||''});
+ const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[form,setForm]=useState(()=>splitClientName(client));
  const [detail,setDetail]=useState<Client|null>(null),[transactions,setTransactions]=useState<Transaction[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
- const root=useAdminDialog(onClose,false);
+ const [confirmDelete,setConfirmDelete]=useState(false),[deleting,setDeleting]=useState(false);
+ const root=useAdminDialog(onClose,deleting);
  const registeredOnly=client.registeredOnly===true&&!activated;
  const loyaltyId=activated?.id||client.id;
  const expiredRef=useRef(onExpired);
@@ -40,7 +42,7 @@ function ClientDrawer({client,onClose,onExpired,onSaved,quickDebit=false}:{clien
  }catch(e){if(active){if((e as {status?:number}).status===401)expiredRef.current();setError((e as Error).message)}}finally{if(active)setLoading(false)}}
  void load();return()=>{active=false};
  },[loyaltyId,registeredOnly]);
- async function save(event:import('react').FormEvent){event.preventDefault();setSaving(true);setError('');try{const updated=await request('/clients/'+encodeURIComponent(loyaltyId),'PATCH',{name:form.name.trim(),phone:form.phone.trim()});setDetail(updated.client||updated);setEditing(false);onSaved()}catch(e){if((e as {status?:number}).status===401)expiredRef.current();setError((e as Error).message)}finally{setSaving(false)}}
+ async function save(event:import('react').FormEvent){event.preventDefault();setSaving(true);setError('');try{const updated=await request('/clients/'+encodeURIComponent(loyaltyId),'PATCH',{name:[form.lastName,form.firstName,form.middleName].map(v=>v.trim()).filter(Boolean).join(' '),phone:form.phone.trim()});setDetail(updated.client||updated);setEditing(false);onSaved()}catch(e){if((e as {status?:number}).status===401)expiredRef.current();setError((e as Error).message)}finally{setSaving(false)}}
  async function activate(){
   if(activating)return;
   const customerPhone=phone(client);
@@ -64,6 +66,7 @@ function ClientDrawer({client,onClose,onExpired,onSaved,quickDebit=false}:{clien
   }catch(e){if((e as {status?:number}).status===401)expiredRef.current();setError((e as Error).message)}
   finally{setActivating(false)}
  }
+ async function removeClient(){if(deleting||!confirmDelete||registeredOnly)return;setDeleting(true);setError('');try{await request('/clients/'+encodeURIComponent(loyaltyId),'DELETE');onSaved();onClose()}catch(e){if((e as {status?:number}).status===401)expiredRef.current();setError((e as Error).message)}finally{setDeleting(false)}}
  const value=detail||activated||client;
  return <div className="editor-overlay clients-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
   <section className="editor clients-drawer" role="dialog" aria-modal="true" aria-labelledby="client-drawer-title" ref={root}>
@@ -72,7 +75,8 @@ function ClientDrawer({client,onClose,onExpired,onSaved,quickDebit=false}:{clien
     <div className="client-summary"><div><small>Телефон</small><strong>{phone(value)}</strong></div><div><small>Бонусный баланс</small><strong>{registeredOnly?'Не подключена':balance(value.bonusBalance)}</strong></div><div><small>Уровень лояльности</small><strong>{registeredOnly?'Без бонусной карты':value.loyaltyLevel?.name||'—'}</strong></div></div>
     {error&&<div className="notice error" role="alert">{error}</div>}
     {!registeredOnly&&<ClientFinancialActions quickDebit={quickDebit} clientId={loyaltyId} transactions={transactions} onExpired={onExpired} onComplete={onSaved}/>}
-    {registeredOnly?<div style={{display:"grid",gap:10}}><p className="clients-muted">Клиент зарегистрирован на сайте, но ещё не подключён к бонусной системе. Для подключения укажите дату рождения.</p><label>Дата рождения<input type="date" required value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)}/></label><button className="primary" disabled={activating||loading||!birthDate||normalizedPhone(phone(client)).length<10} onClick={()=>void activate()}>{activating?"Подключение…":"Подключить к бонусной системе"}</button></div>:editing?<form onSubmit={save} style={{display:'grid',gap:12}}><label>Имя<input required maxLength={160} value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></label><label>Телефон<input required maxLength={160} value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))}/></label><div style={{display:'flex',gap:8}}><button className="primary" disabled={saving||!form.name.trim()||!form.phone.trim()}>{saving?'Сохранение…':'Сохранить'}</button><button type="button" className="secondary" onClick={()=>setEditing(false)}>Отмена</button></div></form>:<button className="secondary" onClick={()=>{setForm({name:value.name||'',phone:value.phone||value.phoneNormalized||''});setEditing(true)}}>Редактировать клиента</button>}
+    {registeredOnly?<div style={{display:"grid",gap:10}}><p className="clients-muted">Клиент зарегистрирован на сайте, но ещё не подключён к бонусной системе. Для подключения укажите дату рождения.</p><label>Дата рождения<input type="date" required value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)}/></label><button className="primary" disabled={activating||loading||!birthDate||normalizedPhone(phone(client)).length<10} onClick={()=>void activate()}>{activating?"Подключение…":"Подключить к бонусной системе"}</button></div>:editing?<form onSubmit={save} style={{display:'grid',gap:12}}><label>Фамилия<input maxLength={80} value={form.lastName} onChange={e=>setForm(v=>({...v,lastName:e.target.value}))}/></label><label>Имя<input required maxLength={80} value={form.firstName} onChange={e=>setForm(v=>({...v,firstName:e.target.value}))}/></label><label>Отчество<input maxLength={80} value={form.middleName} onChange={e=>setForm(v=>({...v,middleName:e.target.value}))}/></label><label>Телефон<input required maxLength={160} value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))}/></label><div style={{display:'flex',gap:8}}><button className="primary" disabled={saving||!form.firstName.trim()||!form.phone.trim()}>{saving?'Сохранение…':'Сохранить'}</button><button type="button" className="secondary" onClick={()=>setEditing(false)}>Отмена</button></div></form>:<button className="secondary" onClick={()=>{setForm(splitClientName(value));setEditing(true)}}>Редактировать клиента</button>}
+    {!registeredOnly&&<div style={{margin:'16px 0'}}>{confirmDelete?<div role="alert" style={{display:'grid',gap:10}}><p>Удалить клиента из бонусной системы? Бонусы и история могут быть потеряны. Аккаунт сайта отдельно не удаляется.</p><div style={{display:'flex',gap:8}}><button type="button" className="secondary" style={{color:'#c62828'}} disabled={deleting} onClick={()=>void removeClient()}>{deleting?'Удаляем…':'Подтвердить удаление'}</button><button type="button" className="secondary" disabled={deleting} onClick={()=>setConfirmDelete(false)}>Отмена</button></div></div>:<button type="button" className="secondary" style={{color:'#c62828'}} disabled={loading||saving} onClick={()=>setConfirmDelete(true)}>Удалить клиента</button>}</div>}
     {!registeredOnly&&<ClientAccess key={loyaltyId+phone(value)} clientId={loyaltyId} onExpired={onExpired}/>}
 
     {loading?<p role="status">Загрузка карточки и операций…</p>:<><h3>История операций</h3><div className="table-wrap"><table><thead><tr><th>Тип</th><th>Сумма</th><th>Дата</th></tr></thead><tbody>{transactions.map((t,i)=><tr key={t.id||i}><td>{t.type||'—'}</td><td>{balance(t.amount??t.bonusAmount)}</td><td>{t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU'):'—'}</td></tr>)}</tbody></table></div>{!transactions.length&&!error&&<p className="clients-muted">Операций пока нет.</p>}</>}
