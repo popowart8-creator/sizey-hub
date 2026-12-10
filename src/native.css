@@ -1046,3 +1046,14 @@ html[data-hero-tone="dark"] .home-logo img {
  html:root body .home-products>.filterbar>.chips::after{content:none!important;display:none!important;flex:none!important;min-width:0!important}
  html:root body :is(.global-search .round-search,.home-search .round-search,.global-search .profile-notification-button,.page-top>.icon-control,.search-top>.icon-control:first-child,.product-back,.product-favorite-toolbar,.fullscreen-close,.overlay .productmodal>.close){box-shadow:none!important;filter:none!important;clip-path:circle(50%);border-radius:50%!important;overflow:hidden!important}
 }
+
+/* Match the title row to the 44px mobile toolbar controls. */
+@media(max-width:959px){
+ html:root body .tab-screen>.page-top{box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important;padding-bottom:4px;min-height:calc(env(safe-area-inset-top,0px) + 58px);align-items:center}
+ html:root body .tab-screen>.page-top>h1{min-height:44px;display:flex;align-items:center}
+ html:root body .tab-screen>.page-top:has(>.icon-control){padding-left:72px}
+ html:root body .tab-screen[data-current-tab="profile"]>.page-top{padding-right:120px}
+}
+@supports (-webkit-touch-callout:none){@media(max-width:959px){
+ html:root body .tab-screen>.page-top{padding-top:calc(max(env(safe-area-inset-top,0px),20px) + 20px)!important;min-height:calc(max(env(safe-area-inset-top,0px),20px) + 68px)}
+}}
