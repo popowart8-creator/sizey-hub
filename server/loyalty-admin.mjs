@@ -77,12 +77,14 @@ export async function loyaltyAdminRequest({path,method,query='',accessToken,body
   // Production ClientsController and UpdateClientDto were verified by the read-only contract inspection.
   const clientCreate=path==='/clients'&&method==='POST';
   if(clientCreate&&!validateClientCreate(body))return {status:400,data:{message:'Некорректные данные нового участника программы'}};
+  const clientDelete=method==='DELETE'&&route.upstream==='/api/clients/:id';
+  if(clientDelete&&(!uuid.test(path.split('/').pop())||body!==undefined))return {status:400,data:{message:'Некорректный запрос удаления клиента'}};
   const clientPatch=method==='PATCH'&&/^\/clients\/[a-f0-9-]{36}$/i.test(path);
   if(clientPatch&&!validateClientPatch(body))return {status:400,data:{message:'Некорректные данные клиента'}};
   const employeeWrite=(path==='/users'&&method==='POST')||(path.startsWith('/users/')&&route.upstream==='/api/users/:id'&&method==='PATCH');
   if(employeeWrite&&!validateEmployee(body,method==='POST'))return {status:400,data:{message:'Некорректные данные сотрудника'}};
   // Other write DTOs have not been verified against the production NestJS source.
-  if(['POST','PATCH','PUT','DELETE'].includes(method)&&!(path==='/settings'&&method==='PATCH')&&!clientPatch&&!clientCreate&&!employeeWrite&&!financialWrite&&!cancelSale&&!(path==='/sales/preview'&&method==='POST'))
+  if(['POST','PATCH','PUT','DELETE'].includes(method)&&!(path==='/settings'&&method==='PATCH')&&!clientDelete&&!clientPatch&&!clientCreate&&!employeeWrite&&!financialWrite&&!cancelSale&&!(path==='/sales/preview'&&method==='POST'))
     return {status:501,data:{message:'Изменение данных ожидает проверки контракта действующей системы'}};
   if(path==='/settings'&&method==='PATCH'&&!validateSettings(body))
     return {status:400,data:{message:'Некорректные настройки программы лояльности'}};
@@ -99,6 +101,7 @@ export async function loyaltyAdminRequest({path,method,query='',accessToken,body
   const target=base+endpoint+(method==='GET'&&params.size?'?'+params.toString():'');
   try{
     const response=await fetcher(target,{method,headers:{Authorization:'Bearer '+accessToken,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(12000),redirect:'error',cache:'no-store'});
+    if(clientDelete&&response.status===204)return {status:200,data:{ok:true}};
     const type=response.headers.get('content-type')||'';
     if(!type.includes('application/json'))return {status:502,data:{message:'Некорректный ответ бонусной системы'}};
     const data=await response.json();
