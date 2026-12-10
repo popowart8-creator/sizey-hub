@@ -88,11 +88,12 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
   if(confirmation.verificationCode!==undefined)throw new ApiError(409,'Статус номера изменился. Обновите карточку клиента.');
   return issueToCustomer(me,user||{id:randomBytes(16).toString('hex'),phone,password_hash:null,temporary_encrypted:null},!user);
  }
+ function deleteLocalCustomer(phone,employeeId){const user=findUser(normalizePhone(phone));if(!user)return;db.exec('BEGIN IMMEDIATE');try{run('DELETE FROM sessions WHERE customer=?',user.id);run('DELETE FROM credentials WHERE customer=?',user.id);run('DELETE FROM customers WHERE id=?',user.id);run('INSERT INTO credential_audit VALUES(?,?,?,?)',employeeId,user.id,'delete-customer',now());db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
  const server=createServer(async(req,res)=>{
   const reply=(status,data,setCookie)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(setCookie?{'Set-Cookie':setCookie}:{})});res.end(JSON.stringify(data))};
   try{
    const path=new URL(req.url,'http://internal').pathname;
-   if(adminHandler&&await adminHandler(req,res,(me,id,confirmation)=>customerAccess(me,id,confirmation,true)))return;
+   if(adminHandler&&await adminHandler(req,res,(me,id,confirmation)=>customerAccess(me,id,confirmation,true),deleteLocalCustomer))return;
    if(req.method==='GET'&&path==='/hub-api/address-suggestions'){
     const token=process.env.DADATA_API_KEY;
     const q=(new URL(req.url,'http://internal').searchParams.get('q')||'').trim();
@@ -128,8 +129,8 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
     const user=current(req);if(!user)throw new ApiError(401,'Требуется вход');limit('change-password',user.id,10,900000);const b=await body(req);
     if(!validPassword(b.newPassword))throw new ApiError(400,'Новый пароль должен содержать от 10 до 128 символов');
     if(b.newPassword===b.currentPassword)throw new ApiError(400,'Новый пароль должен отличаться от текущего');
-    const hash=await passwordWork(async()=>{if(!await verifyPassword(b.currentPassword,user.password_hash))throw new ApiError(401,'Неверный текущий пароль');return hashPassword(b.newPassword)});
-    db.exec('BEGIN');let newCookie;try{const result=run('UPDATE credentials SET password_hash=?,must_change=0,temporary_encrypted=NULL WHERE customer=? AND password_hash=?',hash,user.id,user.password_hash);if(!result.changes)throw new ApiError(409,'Пароль уже изменён. Войдите снова.');run('DELETE FROM sessions WHERE customer=?',user.id);newCookie=session(user);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+    const hash=await passwordWork(async()=>{if(!user.must_change&&!await verifyPassword(b.currentPassword,user.password_hash))throw new ApiError(401,'Неверный текущий пароль');if(await verifyPassword(b.newPassword,user.password_hash))throw new ApiError(400,'Новый пароль должен отличаться от текущего');return hashPassword(b.newPassword)});
+    db.exec('BEGIN');let newCookie;try{if(current(req)?.id!==user.id)throw new ApiError(401,'Требуется вход');const result=run('UPDATE credentials SET password_hash=?,must_change=0,temporary_encrypted=NULL WHERE customer=? AND password_hash=?',hash,user.id,user.password_hash);if(!result.changes)throw new ApiError(409,'Пароль уже изменён. Войдите снова.');run('DELETE FROM sessions WHERE customer=?',user.id);newCookie=session(user);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
     return reply(200,{user:publicUser(findUser(user.phone))},newCookie);
    }
    if(req.method==='POST'&&path==='/hub-api/auth/logout'){const t=readCookie(req,'__Host-sizey_session');if(t)run('DELETE FROM sessions WHERE hash=?',digest(t));return reply(200,{ok:true},cookie('__Host-sizey_session','',0))}
