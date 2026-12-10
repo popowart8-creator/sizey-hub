@@ -61,7 +61,7 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
   return user;
  }
 
- return async(req,res,customerAccess)=>{
+ return async(req,res,customerAccess,deleteLocalCustomer)=>{
   const path=new URL(req.url,'http://internal').pathname;
   if(!path.startsWith('/hub-api/blog')&&path!=='/hub-api/events'&&path!=='/hub-api/content'&&path!=='/hub-api/sitemap.xml'&&path!=='/hub-api/product-html'&&!path.startsWith('/hub-api/admin/')&&!path.startsWith('/hub-api/media/')&&!path.startsWith('/hub-api/push/'))return false;
   const reply=(status,data,setCookie)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(setCookie?{'Set-Cookie':setCookie}:{})});res.end(JSON.stringify(data))};
@@ -157,11 +157,19 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
     reply(200,await customerAccess(user,accessRoute[1],req.method==='POST'?await body(req,4096):undefined));
     return true;
    }
+   if(req.method==='POST'&&path==='/hub-api/admin/clients/delete'){
+    const input=await body(req,4096);if(input.confirmation!=='DELETE_CLIENT'||typeof input.id!=='string')throw new ContentError(400,'Подтвердите удаление клиента');
+    if(!deleteLocalCustomer)throw new ContentError(503,'Удаление аккаунта недоступно');
+    const clients=await listClients(),client=clients.find(c=>c.id===input.id);if(!client)throw new ContentError(404,'Клиент не найден');
+    if(client.hasLoyalty!==false){const sid=token(req),session=sid&&sessionGet.get(hash(sid));const result=await loyaltyAdminRequest({path:'/clients/'+client.id,method:'DELETE',accessToken:session.accessToken});if(result.status<200||result.status>=300){reply(result.status,result.data);return true}}
+    deleteLocalCustomer(client.phone_normalized,user.id);reply(200,{ok:true});return true;
+   }
    if(path.startsWith('/hub-api/admin/loyalty/')){
     const sid=token(req),session=sid&&sessionGet.get(hash(sid));
     const subpath=path.slice('/hub-api/admin/loyalty'.length);
     const query=new URL(req.url,'http://internal').search;
     const payload=['POST','PATCH','PUT'].includes(req.method)?await body(req,32768):undefined;
+    if(req.method==='DELETE'&&/^\/clients\//.test(subpath)){reply(400,{message:'Используйте полное удаление клиента'});return true;}
     let result=await loyaltyAdminRequest({path:subpath,method:req.method,query,accessToken:session.accessToken,body:payload});
     if(result.status===401){const fresh=await renew(hash(sid),session);const verified=await staffAuth.me(fresh.accessToken);if(verified.role!=='ADMIN'||verified.status&&verified.status!=='ACTIVE')throw new ContentError(403,'Доступ только администратору');if(req.method==='GET')result=await loyaltyAdminRequest({path:subpath,method:req.method,query,accessToken:fresh.accessToken,body:payload});else result={status:409,data:{message:'Авторизация обновлена. Повторите операцию вручную.'}};}
     reply(result.status,result.data);return true;
