@@ -51,3 +51,5 @@ function App(){const[showPushOnboarding,setShowPushOnboarding]=useState(false);c
  {manageOptions&&<CatalogOptions request={api} onClose={()=>{setManageOptions(false);void load()}}/>}{editor&&<ProductEditor request={api} kind={editor.kind} initial={editor.value} onClose={()=>setEditor(null)} onSaved={()=>{setEditor(null);setToast('Изменения сохранены');void load()}} onSessionError={failed}/>}{toast&&<div className="admin-toast" role="status"><Check size={18}/>{toast}</div>}</div>
 }
 createRoot(document.getElementById('root')!).render(<App/>);
+
+// Admin navigation release: analytics is the default screen.
