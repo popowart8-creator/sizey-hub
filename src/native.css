@@ -1065,3 +1065,8 @@ html[data-hero-tone="dark"] .home-logo img {
 .home-intro .hero-promo-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 24px;border:0;border-radius:999px;background:#fff;color:#171717;font-size:15px;font-weight:600;cursor:pointer}
 @media(max-width:767px){.home-intro .hero-promo{max-height:calc(50dvh - env(safe-area-inset-top,0px) - 122px);gap:6px}.home-intro .carousel-slide>img{object-position:center 15%}}
 @media(min-width:768px){.home-intro .hero-promo{bottom:48px}}
+
+/* Compact campaign CTA and pagination spacing. */
+.home-intro .hero-promo-cta{min-height:36px;padding:6px 20px;font-size:14px}
+.home-intro .carousel-dots{padding:4px;gap:4px}
+@media(min-width:768px){.home-intro .hero-promo{bottom:64px;gap:12px}.home-intro .hero-promo-cta{margin-top:4px}}
