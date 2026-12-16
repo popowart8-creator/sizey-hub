@@ -20,6 +20,6 @@ export default function ProfileScreen({title,onBack,children,covered=false}:{tit
  },[]);
  return createPortal(<div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={'password-screen'+(leaving?' password-screen--leaving':'')+(covered?' profile-screen--covered':'')} onKeyDown={event=>{if(event.key==='Escape'&&back.current){event.stopPropagation();dismiss()}}}>
   <PageHeader title={title} onBack={onBack?dismiss:undefined}/>
-  {children}
+  <section className="authcard authcard--native password-card">{children}</section>
  </div>,document.body);
 }
