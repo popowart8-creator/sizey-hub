@@ -1097,3 +1097,11 @@ html:root .home-intro .hero-bottom-content{bottom:44px!important}
  html:root .home-intro .hero-bottom-content{bottom:22px!important}
  .home-intro .hero-promo{bottom:66px}
 }
+
+/* Restore elastic home hero pull on touch screens. */
+@media (max-width:959px) and (prefers-reduced-motion:no-preference){
+ .home-intro .editorial-hero{height:calc(60dvh + var(--hero-pull,0px))!important}
+ .home-intro .carousel-track{touch-action:pan-x}
+ .home-intro .carousel-slide>img{height:60dvh!important;transform:scale(var(--hero-scale,1))!important;transform-origin:center top}
+ .tab-screen[data-pulling] .home-intro :is(.editorial-hero,.carousel-slide>img){transition:none!important}
+}
