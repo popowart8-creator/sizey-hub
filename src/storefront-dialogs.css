@@ -61,7 +61,7 @@
   }
 
   #root:has(> .search-screen)::before,
-  body:has(> .password-screen)::before,
+  body:has(> .password-screen:not(.profile-screen--covered))::before,
   .tab-screen:has(.sizey-blog-article)::before {
     content: '';
     position: fixed;
@@ -72,7 +72,7 @@
   }
 
   #root:has(> .search-screen)::before { z-index: 34; }
-  body:has(> .password-screen)::before { z-index: 109; }
+  body:has(> .password-screen:not(.profile-screen--covered))::before { z-index: 109; }
   .tab-screen:has(.sizey-blog-article)::before { z-index: 1; }
 
   html:root .product-screen .sizes button:not(.chosen) {

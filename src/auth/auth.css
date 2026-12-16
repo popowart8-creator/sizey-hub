@@ -451,3 +451,9 @@ button.sizey-bonus-card:disabled{cursor:default}
 
 .customer-sheet .sizey-grades-list { margin: 16px 0; gap: 12px; }
 .customer-sheet .sizey-grades-note { margin: 0; }
+
+.profile-screen--covered{display:none!important}
+.password-screen .wardrobe-profile-content>.empty-state{min-height:55dvh}
+.authcard--native .auth-password-help{margin:0 0 16px}
+.auth-password-help button{padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.auth-password-help-copy{margin:0;line-height:1.55}
