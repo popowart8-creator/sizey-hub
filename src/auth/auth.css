@@ -451,3 +451,13 @@ button.sizey-bonus-card:disabled{cursor:default}
 
 .customer-sheet .sizey-grades-list { margin: 16px 0; gap: 12px; }
 .customer-sheet .sizey-grades-note { margin: 0; }
+
+.profile-screen--covered{display:none!important}
+.password-card > .wardrobe-profile-content{padding:0;margin:0;width:100%;max-width:none}
+.password-card :is(.wardrobe-profile-content>.empty-state,.bonus-history-screen .native-zero-state){min-height:55dvh}
+.password-card .bonus-history-screen .native-zero-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px}
+.password-card .bonus-history-screen .native-zero-state :is(h3,p){margin:0}
+.password-card .bonus-history-screen .native-zero-state p{max-width:310px;line-height:1.5;opacity:.7}
+.authcard--native .auth-password-help{margin:0 0 16px}
+.auth-password-help button{padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.auth-password-help-copy{margin:0;line-height:1.55}
