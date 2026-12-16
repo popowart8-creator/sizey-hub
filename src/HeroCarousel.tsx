@@ -3,6 +3,7 @@ import {isStandalone} from './displayMode';
 import {useEffect,useRef,useState} from 'react';
 
 type HeroSlide={image:string;title:string;tone:string;category?:string;description?:string;buttonText?:string};
+const HERO_DURATION=11000;
 const defaultSlides:HeroSlide[]=[
  {image:'/brand/857220148072.webp',title:'Тепло. И красиво.',tone:'dark',category:'Все'},
  {image:'/brand/943151810212.webp',title:'В твоём ритме.',tone:'light',category:'Все'},
@@ -13,7 +14,7 @@ export default function HeroCarousel({onExplore,onSearch,suspended=false,banners
  const hero=useRef<HTMLElement>(null);
  const [active,setActive]=useState(0),[paused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);const track=useRef<HTMLDivElement>(null);const touching=useRef(false);
  const move=(index:number)=>track.current?.scrollTo({left:index*track.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
- useEffect(()=>{if(paused||suspended||slides.length<2)return;const timer=setInterval(()=>{if(!document.hidden&&!touching.current&&!hero.current?.closest('[data-pulling]'))move((active+1)%slides.length)},5500);return()=>clearInterval(timer)},[active,paused,suspended,slides.length]);
+ useEffect(()=>{if(paused||suspended||slides.length<2)return;const timer=setInterval(()=>{if(!document.hidden&&!touching.current&&!hero.current?.closest('[data-pulling]'))move((active+1)%slides.length)},HERO_DURATION);return()=>clearInterval(timer)},[active,paused,suspended,slides.length]);
  useEffect(()=>{if(!slides.length)return;document.documentElement.dataset.heroTone=slides[Math.min(active,slides.length-1)].tone;(!isStandalone()||!/iPhone|iPad|iPod/.test(navigator.userAgent))&&document.querySelector('meta[name=theme-color]')?.setAttribute('content',slides[Math.min(active,slides.length-1)].tone==='dark'?'#292c30':'#d5d4d1');return()=>{delete document.documentElement.dataset.heroTone}},[active,slides]);
  useEffect(()=>{if(active>=slides.length)setActive(0)},[slides.length,active]);
  useEffect(()=>{
@@ -83,6 +84,6 @@ export default function HeroCarousel({onExplore,onSearch,suspended=false,banners
   <button type="button" aria-label="Предыдущий баннер" onClick={()=>move((active+slides.length-1)%slides.length)}><ChevronLeft size={16} aria-hidden="true"/></button>
   <button type="button" aria-label="Следующий баннер" onClick={()=>move((active+1)%slides.length)}><ChevronRight size={16} aria-hidden="true"/></button>
  </div>}
- <div className="hero-bottom-content"><div className="carousel-controls"><div className="carousel-dots" aria-label="Переключить подборку">{slides.map((slide,i)=><button key={slide.image} aria-label={`Подборка ${i+1}`} aria-current={active===i?'true':undefined} onClick={()=>move(i)}><span/></button>)}</div></div></div>
+ <div className="hero-bottom-content"><div className="carousel-controls"><div className="carousel-dots" aria-label="Переключить подборку">{slides.map((slide,i)=><button key={slide.image} aria-label={`Подборка ${i+1}`} aria-current={active===i?'true':undefined} onClick={()=>move(i)}><span key={`${i}-${active}-${paused}-${suspended}`} className={active===i&&!paused&&!suspended?"hero-dot-progress":undefined} style={{animationDuration:`${HERO_DURATION}ms`}}/></button>)}</div></div></div>
  </div></section>
 }
