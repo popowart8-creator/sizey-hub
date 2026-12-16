@@ -1068,5 +1068,6 @@ html[data-hero-tone="dark"] .home-logo img {
 
 /* Compact campaign CTA and pagination spacing. */
 .home-intro .hero-promo-cta{min-height:36px;padding:6px 20px;font-size:14px}
-.home-intro .carousel-dots{padding:4px;gap:4px}
+.home-intro .carousel-dots{padding:0!important;gap:2px!important}
+.home-intro .carousel-dots>button{flex-basis:18px!important}
 @media(min-width:768px){.home-intro .hero-promo{bottom:64px;gap:12px}.home-intro .hero-promo-cta{margin-top:4px}}
