@@ -2,12 +2,13 @@ import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {isStandalone} from './displayMode';
 import {useEffect,useRef,useState} from 'react';
 
-const defaultSlides=[
+type HeroSlide={image:string;title:string;tone:string;category?:string;description?:string;buttonText?:string};
+const defaultSlides:HeroSlide[]=[
  {image:'/brand/857220148072.webp',title:'Тепло. И красиво.',tone:'dark',category:'Все'},
  {image:'/brand/943151810212.webp',title:'В твоём ритме.',tone:'light',category:'Все'},
  {image:'/brand/673427758392.webp',title:'Новый сезон.',tone:'light',category:'Все'},
 ];
-export default function HeroCarousel({onExplore,onSearch,suspended=false,banners}:{onExplore:(category?:string)=>void;onSearch:()=>void;suspended?:boolean;banners?:{image:string;title:string;tone:string;category?:string}[]}){
+export default function HeroCarousel({onExplore,onSearch,suspended=false,banners}:{onExplore:(category?:string)=>void;onSearch:()=>void;suspended?:boolean;banners?:HeroSlide[]}){
  const slides=banners??defaultSlides;
  const hero=useRef<HTMLElement>(null);
  const [active,setActive]=useState(0),[paused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);const track=useRef<HTMLDivElement>(null);const touching=useRef(false);
@@ -76,7 +77,7 @@ export default function HeroCarousel({onExplore,onSearch,suspended=false,banners
  },[paused,suspended,slides.length>0]);
  if(!slides.length)return null;
  return <section ref={hero} className="home-intro" aria-label="Коллекции SIZEY"><div className={'editorial-hero tone-'+slides[Math.min(active,slides.length-1)].tone}>
- <div className="carousel-art"><div className="carousel-track" ref={track} onPointerDown={()=>{touching.current=true}} onPointerUp={()=>{touching.current=false}} onPointerCancel={()=>{touching.current=false}} onTouchEnd={()=>{touching.current=false}} onScroll={e=>{const el=e.currentTarget;setActive(Math.max(0,Math.min(slides.length-1,Math.round(el.scrollLeft/el.clientWidth))))}} onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();move(Math.min(active+1,slides.length-1))}if(e.key==='ArrowLeft'){e.preventDefault();move(Math.max(active-1,0))}}} tabIndex={0} role="region" aria-roledescription="карусель" aria-label="Подборки одежды">{slides.map((slide,i)=><article className={'carousel-slide tone-'+slide.tone} key={slide.image} aria-roledescription="слайд" aria-label={`${i+1} из ${slides.length}: ${slide.title}`}><img src={slide.image} alt={slide.title} fetchPriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} decoding="async" draggable={false}/><button className="hero-slide-link" onClick={()=>onExplore(slide.category)} aria-label={`Открыть подборку: ${slide.title}`}/></article>)}</div></div>
+ <div className="carousel-art"><div className="carousel-track" ref={track} onPointerDown={()=>{touching.current=true}} onPointerUp={()=>{touching.current=false}} onPointerCancel={()=>{touching.current=false}} onTouchEnd={()=>{touching.current=false}} onScroll={e=>{const el=e.currentTarget;setActive(Math.max(0,Math.min(slides.length-1,Math.round(el.scrollLeft/el.clientWidth))))}} onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();move(Math.min(active+1,slides.length-1))}if(e.key==='ArrowLeft'){e.preventDefault();move(Math.max(active-1,0))}}} tabIndex={0} role="region" aria-roledescription="карусель" aria-label="Подборки одежды">{slides.map((slide,i)=><article className={'carousel-slide tone-'+slide.tone} key={slide.image} aria-roledescription="слайд" aria-label={`${i+1} из ${slides.length}: ${slide.title}`}><img src={slide.image} alt={slide.title} fetchPriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} decoding="async" draggable={false}/><div className="hero-promo"><h2>{slide.title}</h2>{slide.description?.trim()&&<p>{slide.description}</p>}<button type="button" className="hero-promo-cta" onClick={()=>onExplore(slide.category)}>{slide.buttonText?.trim()||"Выбрать образ"}</button></div></article>)}</div></div>
  
  {slides.length>1&&<div className="hero-arrows">
   <button type="button" aria-label="Предыдущий баннер" onClick={()=>move((active+slides.length-1)%slides.length)}><ChevronLeft size={16} aria-hidden="true"/></button>
