@@ -1086,3 +1086,14 @@ html[data-hero-tone="dark"] .home-logo img {
 @media(prefers-reduced-motion:reduce){.home-intro .hero-dot-progress::after{animation:none!important}}
 @media(min-width:960px){.home-intro .hero-promo{bottom:76px;gap:12px}}
 html:root body .tabbar{box-shadow:none!important;filter:none!important}
+
+/* Fine tune campaign typography and vertical rhythm. */
+html:root .home-intro .hero-bottom-content{bottom:44px!important}
+.home-intro .hero-promo{bottom:82px}
+.home-intro .hero-promo h2{font-size:22px}
+.home-intro .hero-promo p{font-size:14px}
+.home-intro .hero-promo-cta{padding-inline:16px}
+@media(min-width:960px){
+ html:root .home-intro .hero-bottom-content{bottom:22px!important}
+ .home-intro .hero-promo{bottom:66px}
+}
