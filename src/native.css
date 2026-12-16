@@ -1105,3 +1105,7 @@ html:root .home-intro .hero-bottom-content{bottom:44px!important}
  .home-intro .carousel-slide>img{height:60dvh!important;transform:scale(var(--hero-scale,1))!important;transform-origin:center top}
  .tab-screen[data-pulling] .home-intro :is(.editorial-hero,.carousel-slide>img){transition:none!important}
 }
+
+/* Match native app typography instead of inherited editorial tracking. */
+.home-intro .hero-promo h2{font-family:inherit;letter-spacing:-.3px;line-height:1.2}
+.home-intro .hero-promo p{font-family:inherit;font-weight:400;letter-spacing:0;line-height:1.35}
