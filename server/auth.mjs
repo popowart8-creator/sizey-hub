@@ -4,6 +4,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createHash,createHmac,createCipheriv,createDecipheriv} from 'node:crypto';
 import {hashPassword,verifyPassword,validPassword,temporaryPassword} from './passwords.mjs';
 
+const smsConsentVersion='sizey-sms-v1';
+const smsConsentText='Согласен получать рекламные SMS от Сайзи о новинках и акциях. Отписаться можно через контакты магазина.';
+
 export const digest=value=>createHash('sha256').update(value).digest('hex');
 export class ApiError extends Error{constructor(status,message,retryAfter){super(message);this.status=status;this.retryAfter=retryAfter}}
 export function normalizePhone(value){let n=String(value??'').replace(/[\s()+-]/g,'');if(/^8\d{10}$/.test(n))n='7'+n.slice(1);if(!/^7\d{10}$/.test(n))throw new ApiError(400,'Укажите номер в формате +7 999 123-45-67');return '+'+n}
@@ -16,6 +19,7 @@ export function initializeDatabase(database){
  CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,phone TEXT UNIQUE,created INTEGER);
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,customer TEXT,expires INTEGER);
  CREATE TABLE IF NOT EXISTS credentials(customer TEXT PRIMARY KEY REFERENCES customers(id),password_hash TEXT NOT NULL,must_change INTEGER NOT NULL DEFAULT 0,phone_verified INTEGER NOT NULL DEFAULT 0,temporary_encrypted TEXT,issued_at INTEGER);
+ CREATE TABLE IF NOT EXISTS sms_ad_consent(customer TEXT PRIMARY KEY REFERENCES customers(id) ON DELETE CASCADE,phone TEXT NOT NULL,version TEXT NOT NULL,copy TEXT NOT NULL,accepted_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS auth_attempts(kind TEXT,subject TEXT,created INTEGER);
  CREATE TABLE IF NOT EXISTS credential_audit(employee TEXT,customer TEXT,action TEXT,created INTEGER);
  CREATE INDEX IF NOT EXISTS auth_attempts_lookup ON auth_attempts(kind,subject,created);`);return db;
@@ -101,11 +105,12 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
     limit('address-suggest',ip(req),180,60000);
     try{const response=await fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Token '+token},body:JSON.stringify({query:q,count:6}),signal:AbortSignal.timeout(4000)});if(!response.ok)return reply(200,{suggestions:[]});const data=await response.json();return reply(200,{suggestions:(data.suggestions||[]).map(x=>x.value).filter(x=>typeof x==='string').slice(0,6)})}catch{return reply(200,{suggestions:[]})}
    }
-   if(req.method==='GET'&&path==='/hub-api/health')return reply(200,{ok:true,authMethod:'password',loyaltyConfigured:!!loyalty,employeeCabinetIntegration:!!getLoyaltyClient});
+   if(req.method==='GET'&&path==='/hub-api/health')return reply(200,{ok:true,authMethod:'password',smsConsentVersion,loyaltyConfigured:!!loyalty,employeeCabinetIntegration:!!getLoyaltyClient});
    if(req.method==='POST'){if(!(Array.isArray(origin)?origin:[origin]).includes(req.headers.origin))throw new ApiError(403,'Недопустимый источник запроса');if(!String(req.headers['content-type']).startsWith('application/json'))throw new ApiError(415,'Ожидается JSON')}
    if(req.method==='POST'&&path==='/hub-api/auth/register'){
     limit('register-ip',ip(req),5,3600000);const b=await body(req),phone=normalizePhone(b.phone);
     if(b.consent!==true)throw new ApiError(400,'Подтвердите согласие на обработку данных');
+    if(b.smsConsentVersion!==undefined&&b.smsConsentVersion!==smsConsentVersion)throw new ApiError(400,'Обновите страницу для подтверждения согласия на SMS');
     if(!validPassword(b.password))throw new ApiError(400,'Пароль должен содержать от 10 до 128 символов');
     if(findUser(phone))throw new ApiError(409,'Номер уже зарегистрирован. Войдите или получите пароль у сотрудника магазина.');
     // Do not let self-registration claim an existing loyalty record added since import.
@@ -113,7 +118,7 @@ export function createAuth({database,secret,origin,orderStore,onOrderCreated,loy
     let existing;try{existing=await loyalty(phone)}catch{throw new ApiError(503,'Регистрация временно недоступна')}
     if(existing.linked)throw new ApiError(409,'Номер уже зарегистрирован. Получите пароль у сотрудника магазина.');
     const hash=await passwordWork(()=>hashPassword(b.password)),id=randomBytes(16).toString('hex');
-    db.exec('BEGIN');try{if(findUser(phone))throw new ApiError(409,'Номер уже зарегистрирован');run('INSERT INTO customers VALUES(?,?,?)',id,phone,now());run('INSERT INTO credentials(customer,password_hash) VALUES(?,?)',id,hash);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+    db.exec('BEGIN');try{if(findUser(phone))throw new ApiError(409,'Номер уже зарегистрирован');run('INSERT INTO customers VALUES(?,?,?)',id,phone,now());run('INSERT INTO credentials(customer,password_hash) VALUES(?,?)',id,hash);if(b.smsConsentVersion===smsConsentVersion)run('INSERT INTO sms_ad_consent VALUES(?,?,?,?,?)',id,phone,smsConsentVersion,smsConsentText,now());db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
     const user=findUser(phone);return reply(201,{user:publicUser(user)},session(user));
    }
    if(req.method==='POST'&&path==='/hub-api/auth/login'){

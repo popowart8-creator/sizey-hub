@@ -33,6 +33,20 @@ test('registration cannot overwrite existing clients and unverified new phones c
  const calls=f.calls.length;const {verificationCode,...pending}=await(await f.get('/hub-api/loyalty',c)).json();assert.match(verificationCode,/^\d{8}$/);assert.deepEqual(pending,{linked:false,pendingVerification:true,balance:null,history:[]});assert.equal(f.calls.length,calls);
  assert.equal((await f.post('/hub-api/auth/request-code',{phone,consent:true})).status,404);
 }finally{await f.close()}});
+test('SMS opt-in is optional, versioned and captured only for a newly registered account',async()=>{const f=await fixture();try{
+ const path='/hub-api/auth/register',form={password:changed,consent:true};
+ assert.equal((await f.post(path,{...form,phone:'+79991112231'})).status,201);
+ assert.equal((await f.post(path,{...form,phone:'+79991112232',smsConsentVersion:'unknown'})).status,400);
+ const opted=await f.post(path,{...form,phone:'8 999 111-22-33',smsConsentVersion:'sizey-sms-v1'});
+ assert.equal(opted.status,201);const {user}=await opted.json();assert.equal(user.phoneVerified,false);
+ assert.equal((await f.post(path,{...form,phone,smsConsentVersion:'sizey-sms-v1'})).status,409);
+ const db=initializeDatabase(f.database);try{
+  const records=db.prepare('SELECT * FROM sms_ad_consent').all();
+  assert.equal(records.length,1);assert.equal(records[0].customer,user.id);
+  assert.equal(records[0].phone,'+79991112233');assert.equal(records[0].version,'sizey-sms-v1');
+  assert.match(records[0].copy,/рекламные SMS/);assert.equal(records[0].accepted_at,1000000);
+ }finally{db.close()}
+}finally{await f.close()}});
 test('staff-only delivery consumes encrypted initial password, reset revokes customer sessions',async()=>{const f=await fixture();try{
  assert.equal((await f.get('/hub-api/staff/customers')).status,401);assert.equal((await f.post('/hub-api/staff/issue-password',{phone,identityChecked:true})).status,401);
  const login=await f.post('/hub-api/staff/login',{login:'employee',password:'employee-password'}),s=cookie(login);assert.equal(login.status,200);assert.equal(JSON.stringify(await login.json()).includes('internal-token'),false);
