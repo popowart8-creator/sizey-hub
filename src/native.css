@@ -1056,3 +1056,12 @@ html[data-hero-tone="dark"] .home-logo img {
 @supports (-webkit-touch-callout:none){@media(max-width:959px){
  html:root body .tab-screen>.page-top{padding-top:calc(max(env(safe-area-inset-top,0px),20px) + 20px)!important;min-height:calc(max(env(safe-area-inset-top,0px),20px) + 68px)}
 }}
+
+/* SIZEY HERO 1.0: live promotional copy above carousel pagination. */
+.home-intro .carousel-slide::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.22),transparent 30%,transparent 38%,rgba(0,0,0,.65) 100%);z-index:1}
+.home-intro .hero-promo{position:absolute;z-index:2;inset:auto 16px 66px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;color:#fff}
+.home-intro .hero-promo h2{font-size:24px;line-height:1.15;font-weight:600;margin:0;color:inherit;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-intro .hero-promo p{font-size:16px;line-height:1.25;margin:0;color:inherit;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-intro .hero-promo-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 24px;border:0;border-radius:999px;background:#fff;color:#171717;font-size:15px;font-weight:600;cursor:pointer}
+@media(max-width:767px){.home-intro .hero-promo{max-height:calc(50dvh - env(safe-area-inset-top,0px) - 122px);gap:6px}.home-intro .carousel-slide>img{object-position:center 15%}}
+@media(min-width:768px){.home-intro .hero-promo{bottom:48px}}
