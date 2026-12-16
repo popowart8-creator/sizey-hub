@@ -1092,7 +1092,7 @@ html:root .home-intro .hero-bottom-content{bottom:44px!important}
 .home-intro .hero-promo{bottom:82px}
 .home-intro .hero-promo h2{font-size:22px}
 .home-intro .hero-promo p{font-size:14px}
-.home-intro .hero-promo-cta{padding-inline:16px}
+.home-intro .hero-promo-cta{padding-inline:12px}
 @media(min-width:960px){
  html:root .home-intro .hero-bottom-content{bottom:22px!important}
  .home-intro .hero-promo{bottom:66px}
