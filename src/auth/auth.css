@@ -7,17 +7,18 @@
 
 .profile-account-actions{padding-top:0;padding-bottom:40px}.profile-account-actions .profile-logout{color:#c33535}.customerlayout>section:first-child h3{margin-top:0}
 
-/* Full-screen password form above the profile. */
+/* Keep the mobile canvas still so no edge of the previous view shows during transitions. */
 .password-screen{
- position:fixed;inset:0;z-index:110;background:#fff;overflow-y:auto;overscroll-behavior:contain;
+ position:fixed;inset:0;z-index:110;background:#fff;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
  padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));
- animation:password-push .32s cubic-bezier(.22,.8,.22,1) both;
 }
-.password-screen--leaving{animation:password-pop .28s cubic-bezier(.4,0,.8,.3) both}
-@keyframes password-push{from{opacity:.85;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
-@keyframes password-pop{from{opacity:1;transform:translateX(0)}to{opacity:.85;transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.password-screen,.password-screen--leaving{animation:none}}
-.password-screen .password-card{width:100%;max-width:1200px;margin:auto;padding:24px 16px 0}
+:is(.password-screen,.profile-screen--page):focus{outline:none}
+.password-screen :is(.page-top h1,.password-card){animation:profile-content-in .2s ease-out both}
+.password-screen--leaving :is(.page-top h1,.password-card){animation:profile-content-out .18s ease-in both}
+@keyframes profile-content-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes profile-content-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.password-screen :is(.page-top h1,.password-card){animation:none}}
+.password-screen .password-card{width:100%;margin:auto;padding:24px 16px 0}
 
 /* Guest authentication follows the same white, full-width tab-screen layout. */
 .authpage:has(.authlayout--native){max-width:none;width:100%;box-sizing:border-box;padding:0 0 calc(110px + env(safe-area-inset-bottom,0px))}
@@ -453,11 +454,15 @@ button.sizey-bonus-card:disabled{cursor:default}
 .customer-sheet .sizey-grades-note { margin: 0; }
 
 .profile-screen--covered{display:none!important}
-.password-card > .wardrobe-profile-content{padding:0;margin:0;width:100%;max-width:none}
-.password-card :is(.wardrobe-profile-content>.empty-state,.bonus-history-screen .native-zero-state){min-height:55dvh}
-.password-card .bonus-history-screen .native-zero-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px}
-.password-card .bonus-history-screen .native-zero-state :is(h3,p){margin:0}
-.password-card .bonus-history-screen .native-zero-state p{max-width:310px;line-height:1.5;opacity:.7}
+.password-card .native-zero-state{
+ min-height:55dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:12px;padding:24px 12px;text-align:center;width:100%;
+}
+.password-card .native-zero-state :is(svg,h3,p){margin:0}
+.password-card .native-zero-state p{max-width:320px;line-height:1.55}
+.password-card .native-zero-state .blackbtn{margin-top:4px}
+.password-card .productgrid{justify-items:stretch}
+.password-card .productgrid > article{min-width:0}
 .authcard--native .auth-password-help{margin:0 0 16px}
 .auth-password-help button{padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .auth-password-help-copy{margin:0;line-height:1.55}

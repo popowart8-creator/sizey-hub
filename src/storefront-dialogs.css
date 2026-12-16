@@ -6,7 +6,7 @@
   }
 
   html:root :is(.product-screen, .product-screen .productmodal, .search-screen,
-    .search-screen .search-top, .password-screen, .sizey-blog-article,
+    .search-screen .search-top, .sizey-blog-article,
     .overlay > .sheet, .customer-sheet, .profile-logout-dialog) {
     color-scheme: dark;
     --color-primary: #f6f7f8;
@@ -18,7 +18,7 @@
   }
 
   html:root :is(.product-screen, .overlay > .sheet, .customer-sheet,
-    .profile-logout-dialog, .password-screen) .blackbtn {
+    .profile-logout-dialog) .blackbtn {
     background: #eeeef1;
     color: #202024 !important;
     -webkit-text-fill-color: #202024 !important;
@@ -28,7 +28,7 @@
     color: var(--color-secondary);
   }
 
-  html:root :is(.overlay > .sheet, .password-screen, .search-screen) input:not([type=checkbox]) {
+  html:root :is(.overlay > .sheet, .search-screen) input:not([type=checkbox]) {
     color: var(--color-primary);
     background: var(--dark-control);
     border-color: var(--color-tertiary);
@@ -61,7 +61,6 @@
   }
 
   #root:has(> .search-screen)::before,
-  body:has(> .password-screen:not(.profile-screen--covered))::before,
   .tab-screen:has(.sizey-blog-article)::before {
     content: '';
     position: fixed;
@@ -72,7 +71,6 @@
   }
 
   #root:has(> .search-screen)::before { z-index: 34; }
-  body:has(> .password-screen:not(.profile-screen--covered))::before { z-index: 109; }
   .tab-screen:has(.sizey-blog-article)::before { z-index: 1; }
 
   html:root .product-screen .sizes button:not(.chosen) {

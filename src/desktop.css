@@ -204,7 +204,7 @@
 }
 
 @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
-  .tab-screen > :is(main, .page-top),
+  :is(.tab-screen, .profile-screen--page) > :is(main, .page-top),
   .tab-screen > .authpage:has(.authlayout--native, .customerlayout) {
     width: auto;
     max-width: var(--storefront-width);
@@ -254,7 +254,6 @@
 
   .product-screen[role=dialog],
   #root .search-screen,
-  body > .password-screen,
   .sizey-blog .sizey-blog-article {
     inset: 24px 0;
     width: min(var(--popup-width, 880px), calc(100% - 64px));
@@ -332,13 +331,13 @@
     padding-inline: 0;
   }
 
-  body > .password-screen {
-    --popup-width: 540px;
-    padding: 0 24px 24px;
+  .profile-screen--page > .password-card {
+    padding-top: 24px;
+    padding-bottom: 48px;
   }
 
-  body > .password-screen .password-card {
-    padding-inline: 0;
+  .profile-screen--page .password-card > form {
+    max-width: 540px;
   }
 
   .sizey-blog .sizey-blog-article {
