@@ -7,7 +7,8 @@ export default function NotificationInbox({onOpen,onBack}:{onOpen?:()=>void;onBa
  const open=!onOpen;
  const [items,setItems]=useState<Notice[]>([]);
  const [error,setError]=useState('');
- const [loading,setLoading]=useState(false);
+ const [loading,setLoading]=useState(open);
+ const [retry,setRetry]=useState(0);
  useEffect(()=>{
   if(!open)return;
   let active=true;
@@ -38,7 +39,7 @@ export default function NotificationInbox({onOpen,onBack}:{onOpen?:()=>void;onBa
   }
   void load();
   return()=>{active=false};
- },[open]);
+ },[open,retry]);
  async function read(item:Notice){
   if(!item.read){
    try{const response=await fetch('/hub-api/notifications/read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id})});if(response.ok)setItems(items=>items.map(x=>x.id===item.id?{...x,read:1}:x))}catch{/* can retry on next open */}
@@ -49,12 +50,12 @@ export default function NotificationInbox({onOpen,onBack}:{onOpen?:()=>void;onBa
  const unread=items.filter(x=>!x.read).length;
  return <>
   {onOpen&&<button type="button" className="profile-notification-button" aria-label="Уведомления" onClick={onOpen}><Bell size={24} strokeWidth={1.8}/>{unread>0&&<span className="profile-notification-dot"/>}</button>}
-  {open&&<main className="native-detail-content notification-screen-content">
+  {open&&<div className="notification-screen-content">
    {loading&&items.length===0&&<NotificationListSkeleton/>}
    {error&&<p role="alert">{error}</p>}
-   {!loading&&!error&&!items.length&&<div className="empty empty-state native-zero-state"><Bell size={54} strokeWidth={1.4}/><h3>Пока нет уведомлений</h3><p>Здесь появятся сообщения SIZEY, предложения и уведомления о начислении бонусов.</p><button type="button" className="blackbtn" onClick={()=>window.location.reload()}>Обновить уведомления</button></div>}
+   {!loading&&!error&&!items.length&&<div className="empty empty-state native-zero-state"><Bell size={54} strokeWidth={1.4}/><h3>Пока нет уведомлений</h3><p>Здесь появятся сообщения SIZEY, предложения и уведомления о начислении бонусов.</p><button type="button" className="blackbtn" onClick={()=>setRetry(value=>value+1)}>Обновить уведомления</button></div>}
    <div className="notification-inbox-list">{items.map(item=><button type="button" key={item.id} className={'notification-inbox-item'+(!item.read?' is-unread':'')} onClick={()=>void read(item)}><span className="notification-inbox-heading"><strong>{item.title}</strong>{!item.read&&<span className="notification-unread-dot"/>}</span><span>{item.message}</span><small>{new Date(item.created).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'})}</small></button>)}</div>
    {items.length>0&&<p className="notification-inbox-hint"><CheckCheck size={15}/> Нажмите на уведомление, чтобы открыть</p>}
-  </main>}
+  </div>
  </>;
 }

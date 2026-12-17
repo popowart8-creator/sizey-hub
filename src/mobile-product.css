@@ -57,17 +57,5 @@ body > .mobile-detail-cart-dock .detail-cart-action {
 
 /* Match the favorite control, with an 8px gap and the same safe-area offset. */
 body>.product-share-toolbar { right: 68px; }
-.detail-actions .detail-copy-link {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-primary);
-}
 /* The share confirmation must sit above the mobile product layer. */
 body:has(.product-screen) :is(.toast,.auth-error-toast) { z-index: 1102 !important; }

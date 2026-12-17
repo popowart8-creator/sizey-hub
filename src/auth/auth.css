@@ -466,3 +466,6 @@ button.sizey-bonus-card:disabled{cursor:default}
 .authcard--native .auth-password-help{margin:0 0 16px}
 .auth-password-help button{padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .auth-password-help-copy{margin:0;line-height:1.55}
+
+/* Native profile screens may have a secondary toolbar action. */
+.password-screen .page-top>.profile-screen-action{left:auto!important;right:16px!important}
