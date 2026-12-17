@@ -53,3 +53,21 @@ body > .mobile-detail-cart-dock .detail-cart-action {
 .product-variant-option[aria-pressed=true] .product-variant-thumb{border-color:currentColor}
 .product-variant-thumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
 .product-variant-label{font-size:10px;line-height:1.25;text-align:center;overflow-wrap:anywhere;max-width:100%}
+
+
+/* Match the favorite control, with an 8px gap and the same safe-area offset. */
+body>.product-share-toolbar { right: 68px; }
+.detail-actions .detail-copy-link {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+/* The share confirmation must sit above the mobile product layer. */
+body:has(.product-screen) :is(.toast,.auth-error-toast) { z-index: 1102 !important; }
