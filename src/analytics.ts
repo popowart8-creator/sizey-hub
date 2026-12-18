@@ -1,5 +1,5 @@
-type Kind='session_start'|'screen_view'|'product_view'|'search'|'favorite_add'|'favorite_remove'|'cart_add'|'checkout_start'|'banner_click'|'engagement'|'scroll_depth'|'size_select'|'photo_view'|'photo_zoom'|'filter_open'|'filter_select'|'cart_quantity'|'cart_remove'|'login_success'|'register_success'|'password_change'|'logout'|'support_click'|'install_prompt'|'install_close'|'install_accept'|'blog_article_open'|'blog_product_click'|'blog_collection_click';
-type Details={screen?:string;productId?:number;results?:number;viewId?:string;activeMs?:number;depth?:number;articleSlug?:string};
+type Kind='session_start'|'screen_view'|'product_view'|'search'|'favorite_add'|'favorite_remove'|'cart_add'|'checkout_start'|'banner_click'|'banner_impression'|'engagement'|'scroll_depth'|'size_select'|'photo_view'|'photo_zoom'|'filter_open'|'filter_select'|'cart_quantity'|'cart_remove'|'login_success'|'register_success'|'password_change'|'logout'|'support_click'|'install_prompt'|'install_close'|'install_accept'|'blog_article_open'|'blog_product_click'|'blog_collection_click';
+type Details={screen?:string;productId?:number;results?:number;viewId?:string;activeMs?:number;depth?:number;articleSlug?:string;bannerId?:string};
 type Source={type:string;detail:string};
 type Event=Details&{id:string;visitor:string;session:string;kind:Kind;device:string;formFactor:string;mode:string;source:Source};
 export function acquisition(referrer:string,href:string):Source{

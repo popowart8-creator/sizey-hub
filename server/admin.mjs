@@ -106,7 +106,7 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
    }
    if(path==='/hub-api/blog'&&req.method==='GET'){reply(200,{articles:blog?.publicList()||[]});return true}
     if(path.startsWith('/hub-api/blog/')&&req.method==='GET'){const slug=path.slice('/hub-api/blog/'.length);const article=blog?.publicOne(slug);if(!article)throw new ContentError(404,'Статья не найдена');reply(200,{article});return true}
-    if(path==='/hub-api/content'&&req.method==='GET'){reply(200,store.publicContent());return true}
+    if(path==='/hub-api/content'&&req.method==='GET'){reply(200,{...store.publicContent(),bannerAnalytics:!!analytics});return true}
    if(path.startsWith('/hub-api/media/')&&req.method==='GET'){const name=path.slice('/hub-api/media/'.length);if(!/^[a-f0-9]{64}\.(jpg|png|webp)$/.test(name))throw new ContentError(404,'Фотография не найдена');let data;try{data=readFileSync(join(mediaDirectory,name))}catch{throw new ContentError(404,'Фотография не найдена')}res.writeHead(200,{'Content-Type':name.endsWith('.jpg')?'image/jpeg':name.endsWith('.png')?'image/png':'image/webp','Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff'});res.end(data);return true}
    if(['POST','PATCH','PUT','DELETE'].includes(req.method)){if(req.headers.origin!==origin)throw new ContentError(403,'Недопустимый источник запроса');if(!String(req.headers['content-type']).startsWith('application/json'))throw new ContentError(415,'Ожидается JSON')}
    if(path==='/hub-api/admin/login'&&req.method==='POST'){
@@ -184,7 +184,9 @@ export function createAdmin({store,blog,blogAI,analytics,push,listPushCustomers=
    else if(req.method==='GET'&&path==='/hub-api/admin/analytics'){
     if(!analytics)throw new ContentError(503,'Аналитика не подключена');
     const params=new URL(req.url,'http://internal').searchParams,days=Number(params.get('days')||30),report=analytics.report(days,params.has('from')||params.has('to')?{from:params.get('from'),to:params.get('to')}:undefined),catalog=new Map(store.list('products').map(p=>[p.id,p])),blogTitles=new Map((blog?.list()||[]).map(a=>[a.slug,a.title]));
-    reply(200,{...report,push:push?.report(report.from,report.to),products:report.products.map(p=>({...p,name:catalog.get(p.id)?.name||'Товар #'+p.id,img:catalog.get(p.id)?.img||'/brand/logo.svg'})),blogArticles:report.blogArticles.map(a=>({...a,title:blogTitles.get(a.slug)||a.slug}))});
+    const counts=new Map(report.bannerStats.map(b=>[b.id,b])),banners=store.list('banners');
+    const bannerStats=banners.filter(b=>b.published||counts.has(b.id)).map(b=>({id:b.id,title:b.title,img:b.image,published:b.published,impressions:counts.get(b.id)?.impressions??0,clicks:counts.get(b.id)?.clicks??0})).sort((a,b)=>b.impressions-a.impressions||b.clicks-a.clicks||a.title.localeCompare(b.title,'ru'));
+    reply(200,{...report,bannerStats,push:push?.report(report.from,report.to),products:report.products.map(p=>({...p,name:catalog.get(p.id)?.name||'Товар #'+p.id,img:catalog.get(p.id)?.img||'/brand/logo.svg'})),blogArticles:report.blogArticles.map(a=>({...a,title:blogTitles.get(a.slug)||a.slug}))});
    }
    else if(req.method==='GET'&&path==='/hub-api/admin/search-analytics'){
     const access=process.env.YANDEX_WEBMASTER_TOKEN;

@@ -29,3 +29,7 @@
 @media(max-width:760px){.ap-blog-note{padding:14px 16px 18px}.ap-blog-analytics .ap-panel-heading{gap:8px}.ap-blog-analytics .ap-panel-heading>.ap-caption{padding-left:38px}}
 
 .ap-metrics.ap-metrics-daily{grid-template-columns:repeat(3,minmax(0,1fr))}.ap-metric>.ap-today{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border,#e5e7e2);padding-top:12px;margin-top:12px}.ap-today>span{display:flex;align-items:baseline;gap:8px;font-size:12px}.ap-today>span>strong{font-size:20px;line-height:1.2;margin:0}.ap-today small{font-size:11px}.ap-today small.up{color:#23834b}.ap-today small.down{color:#c33d3d}.ap-today small span{color:inherit}@media(max-width:900px){.ap-metrics.ap-metrics-daily{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ap-banner-analytics .ap-product img{width:48px;height:34px;object-fit:cover}
+.ap-banner-analytics .ap-product small{display:block;color:var(--muted,#74747b);font-size:11px;margin-top:3px}
+.ap-banner-analytics :is(th,td):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
