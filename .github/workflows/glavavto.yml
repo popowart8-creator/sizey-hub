@@ -1,0 +1,25 @@
+name: Check hosting for Glavavto
+on:
+  push:
+    branches: [ops/glavavto-host]
+    paths: [.github/workflows/glavavto.yml]
+permissions: {}
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    steps:
+      - run: command -v sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Check Caddy service and site mounts
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+        run: |
+          install -m 700 -d ~/.ssh
+          python3 -c 'import os,pathlib,base64; raw=os.environ["SSH_KNOWN_HOSTS"].replace("\\n","\n").replace("\r","").replace("\ufeff",""); keys=[t for t in raw.split() if t.startswith("AAAAC3NzaC1lZDI1NTE5")]; assert len(keys)==1; key=keys[0]; decoded=base64.b64decode(key,validate=True); assert decoded[:15]==b"\x00\x00\x00\x0bssh-ed25519" and len(decoded)==51; pathlib.Path.home().joinpath(".ssh/known_hosts").write_text("95.181.213.9 ssh-ed25519 "+key+"\n")'
+          sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 root@95.181.213.9 'sh -s' <<'REMOTE'
+          systemctl is-active caddy || true
+          docker ps --format '{{.Names}} {{.Ports}}' | grep -E 'caddy|:443->' || true
+          for c in $(docker ps --format '{{.Names}} {{.Ports}}' | awk '/:443->/{print $1}'); do
+            docker inspect --format '{{range .Mounts}}{{println .Source .Destination}}{{end}}' "$c"
+          done
+          REMOTE
