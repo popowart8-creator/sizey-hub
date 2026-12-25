@@ -37,9 +37,6 @@ jobs:
             test "$(sha256sum "$f"|cut -d' ' -f1)" = "$(docker exec "$c" cat "$root/${f##*/}"|sha256sum|cut -d' ' -f1)"
           done
           echo "Verified all static files"
-          grep "^Error:" /tmp/tmp.N9A0OVDGb5/reload.log |cut -c1-200 || true
-          docker exec "$c" cat /etc/caddy/Caddyfile |sha256sum; sha256sum "$file"
-          docker exec "$c" caddy version
           cp -p "$file" original
           if grep -Fq "$domain" original; then echo "Domain already configured, exiting"; exit 1; fi
           cp original candidate
@@ -47,12 +44,25 @@ jobs:
           docker exec -i "$c" caddy validate --config - --adapter caddyfile <candidate 2>validation.log || { echo 'Caddy validation failed'; exit 1; }
           cmp -s original "$file"
           echo "Backup: $work/original"
+          docker exec "$c" cat /etc/caddy/Caddyfile |cmp - original
+          docker exec "$c" caddy version |grep '^v2\.11\.4 '
+          docker inspect -f '{{.Path}} {{join .Args " "}}' "$c" |grep -E '^(/usr/bin/)?caddy run .*--config /etc/caddy/Caddyfile'
+          check() {
+            curl --max-time 5 -sS -o /dev/null -w '%{http_code}' --resolve sizey.ru:443:127.0.0.1 https://sizey.ru/
+          }
+          before=$(check)
+          echo "Sizey before $before"
+          since=$(date -u +%FT%TZ)
           cat candidate >"$file"
-          if ! docker exec -i "$c" caddy reload --config - --adapter caddyfile <candidate 2>reload.log; then
+          docker kill --signal=USR1 "$c"
+          sleep 3
+          after=$(check || true)
+          echo "Sizey after $after"
+          docker logs --since "$since" "$c" 2>&1 |grep -Ei 'reload|SIGUSR1|glavavtocrimea' |cut -c1-165 |head -12
+          if [ "$before" != "$after" ] || ! docker logs --since "$since" "$c" 2>&1 | grep -q 'glavavtocrimea.ru'; then
             cat original >"$file"
-            grep '^Error:' reload.log |cut -c1-220 || true
+            docker kill --signal=USR1 "$c"
             exit 1
           fi
           curl -sS -o /dev/null -w 'Glavavto HTTP %{http_code} %{redirect_url}\n' -H "Host: $domain" http://127.0.0.1/
-          curl -sS -o /dev/null -w 'Sizey HTTPS %{http_code}\n' --resolve sizey.ru:443:127.0.0.1 https://sizey.ru/
           REMOTE
