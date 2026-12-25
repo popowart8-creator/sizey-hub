@@ -37,6 +37,9 @@ jobs:
             test "$(sha256sum "$f"|cut -d' ' -f1)" = "$(docker exec "$c" cat "$root/${f##*/}"|sha256sum|cut -d' ' -f1)"
           done
           echo "Verified all static files"
+          grep "^Error:" /tmp/tmp.N9A0OVDGb5/reload.log |cut -c1-200 || true
+          docker exec "$c" cat /etc/caddy/Caddyfile |sha256sum; sha256sum "$file"
+          docker exec "$c" caddy version
           cp -p "$file" original
           if grep -Fq "$domain" original; then echo "Domain already configured, exiting"; exit 1; fi
           cp original candidate
@@ -45,9 +48,9 @@ jobs:
           cmp -s original "$file"
           echo "Backup: $work/original"
           cat candidate >"$file"
-          if ! docker exec "$c" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>reload.log; then
+          if ! docker exec -i "$c" caddy reload --config - --adapter caddyfile <candidate 2>reload.log; then
             cat original >"$file"
-            docker exec "$c" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>restore.log
+            grep '^Error:' reload.log |cut -c1-220 || true
             exit 1
           fi
           curl -sS -o /dev/null -w 'Glavavto HTTP %{http_code} %{redirect_url}\n' -H "Host: $domain" http://127.0.0.1/
