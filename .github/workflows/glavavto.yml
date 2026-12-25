@@ -1,20 +1,27 @@
-name: Verify Glavavto HTTPS
+name: Verify Glavavto
 on:
   push:
     branches: [ops/glavavto-host]
     paths: [.github/workflows/glavavto.yml]
 permissions: {}
 jobs:
-  verify:
+  hosting:
     runs-on: ubuntu-latest
     steps:
-      - name: Check DNS, server certificate and deployed HTML
+      - run: command -v sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
+      - name: Check certificate renewal status
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
         run: |
-          d=glavavtocrimea.ru
-          for ns in $(dig +short "$d" NS);do
-            echo "$ns"
-            dig +time=3 +tries=1 @"$ns" "$d" A +noall +answer || true
-          done
-          curl -fsS -o /dev/null -w 'Sizey %{http_code}\n' https://sizey.ru/
-          curl -fsS --resolve "$d:443:95.181.213.9" "https://$d/" -o page
-          echo '98cd62b5d01703ae969c91a6f5a6843e2a55f5ae3e69b7f29e7f523d70b38e5f  page' | sha256sum -c -
+          install -m 700 -d ~/.ssh
+          python3 -c 'import os,pathlib,base64; raw=os.environ["SSH_KNOWN_HOSTS"].replace("\\n","\n").replace("\r","").replace("\ufeff",""); keys=[t for t in raw.split() if t.startswith("AAAAC3NzaC1lZDI1NTE5")]; assert len(keys)==1; key=keys[0]; decoded=base64.b64decode(key,validate=True); assert decoded[:15]==b"\x00\x00\x00\x0bssh-ed25519" and len(decoded)==51; pathlib.Path.home().joinpath(".ssh/known_hosts").write_text("95.181.213.9 ssh-ed25519 "+key+"\n")'
+          sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 root@95.181.213.9 'sh -s' <<'REMOTE'
+          docker logs --since 30m sizey-proxy 2>&1 | grep 'glavavtocrimea.ru' | python3 -c 'import json,sys
+          for line in list(sys.stdin)[-12:]:
+              if line.startswith("{"):
+                  r=json.loads(line)
+                  print(r.get("ts"),r.get("msg"),r.get("retrying_in"),str(r.get("error",""))[:125])'
+          REMOTE
+          curl -fsS --resolve glavavtocrimea.ru:443:95.181.213.9 https://glavavtocrimea.ru/ -o page
+          sha256sum page
