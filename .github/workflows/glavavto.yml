@@ -1,68 +1,25 @@
-name: Deploy Glavavto
+name: Verify Glavavto HTTPS
 on:
   push:
     branches: [ops/glavavto-host]
     paths: [.github/workflows/glavavto.yml]
 permissions: {}
 jobs:
-  hosting:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - run: command -v sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
-      - name: Publish verified static files and reload Caddy
-        env:
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
+      - name: Check DNS, server certificate and deployed HTML
         run: |
-          install -m 700 -d ~/.ssh
-          python3 -c 'import os,pathlib,base64; raw=os.environ["SSH_KNOWN_HOSTS"].replace("\\n","\n").replace("\r","").replace("\ufeff",""); keys=[t for t in raw.split() if t.startswith("AAAAC3NzaC1lZDI1NTE5")]; assert len(keys)==1; key=keys[0]; decoded=base64.b64decode(key,validate=True); assert decoded[:15]==b"\x00\x00\x00\x0bssh-ed25519" and len(decoded)==51; pathlib.Path.home().joinpath(".ssh/known_hosts").write_text("95.181.213.9 ssh-ed25519 "+key+"\n")'
-          curl -fsSL https://codeload.github.com/popowart8-creator/glavavto-crimea/tar.gz/b2bf5657a57b689bb6a19a6d239c867b6b489c0a -o site.tar.gz
-          echo "4926212e01f736641fcc9717e5d5236bb65bd09a2e81d76fa321754aba44916c  site.tar.gz" | sha256sum -c -
-          sshpass -e ssh -o StrictHostKeyChecking=yes root@95.181.213.9 "umask 077; cat > /root/glavavto-b2bf565.tgz" <site.tar.gz
-          sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 root@95.181.213.9 'sh -s' <<'REMOTE'
-          set -eu
-          c=sizey-proxy
-          file=/opt/sizey/proxy/Caddyfile
-          domain=glavavtocrimea.ru
-          root=/data/glavavto-b2bf565
-          work=$(mktemp -d)
-          mkdir -m 755 "$work/site"
-          cd "$work"
-          echo "4926212e01f736641fcc9717e5d5236bb65bd09a2e81d76fa321754aba44916c  /root/glavavto-b2bf565.tgz" | sha256sum -c -
-          tar xzf /root/glavavto-b2bf565.tgz -C site --strip-components=1 --no-same-owner
-          test -s site/index.html
-          docker exec "$c" mkdir -p "$root"
-          docker cp site/. "$c:$root/"
-          for f in site/*; do
-            test "$(sha256sum "$f"|cut -d' ' -f1)" = "$(docker exec "$c" cat "$root/${f##*/}"|sha256sum|cut -d' ' -f1)"
+          d=glavavtocrimea.ru
+          dig +short @ns1.timeweb.ru "$d" A
+          curl -fsS -o /dev/null -w 'Sizey %{http_code}\n' https://sizey.ru/
+          for i in {1..30}; do
+            if curl -fsS --max-time 8 --resolve "$d:443:95.181.213.9" "https://$d/" -o page; then
+              echo '98cd62b5d01703ae969c91a6f5a6843e2a55f5ae3e69b7f29e7f523d70b38e5f  page' | sha256sum -c -
+              openssl s_client -connect 95.181.213.9:443 -servername "$d" </dev/null 2>/dev/null | openssl x509 -noout -dates -issuer
+              curl -fsS --resolve "$d:443:95.181.213.9" "https://$d/car.webp" -o /dev/null
+              exit 0
+            fi
+            sleep 20
           done
-          echo "Verified all static files"
-          cp -p "$file" original
-          if grep -Fq "$domain" original; then echo "Domain already configured, exiting"; exit 1; fi
-          cp original candidate
-          printf '\n%s {\n    root * %s\n    encode gzip\n    file_server\n}\n' "$domain" "$root" >>candidate
-          docker exec -i "$c" caddy validate --config - --adapter caddyfile <candidate 2>validation.log || { echo 'Caddy validation failed'; exit 1; }
-          cmp -s original "$file"
-          echo "Backup: $work/original"
-          docker exec "$c" cat /etc/caddy/Caddyfile |cmp - original
-          docker exec "$c" caddy version |grep '^v2\.11\.4 '
-          docker inspect -f '{{.Path}} {{join .Args " "}}' "$c" |grep -E '^(/usr/bin/)?caddy run .*--config /etc/caddy/Caddyfile'
-          check() {
-            curl --max-time 5 -sS -o /dev/null -w '%{http_code}' --resolve sizey.ru:443:127.0.0.1 https://sizey.ru/
-          }
-          before=$(check)
-          echo "Sizey before $before"
-          since=$(date -u +%FT%TZ)
-          cat candidate >"$file"
-          docker kill --signal=USR1 "$c"
-          sleep 3
-          after=$(check || true)
-          echo "Sizey after $after"
-          docker logs --since "$since" "$c" 2>&1 |grep -Ei 'reload|SIGUSR1|glavavtocrimea' |cut -c1-165 |head -12
-          if [ "$before" != "$after" ] || ! docker logs --since "$since" "$c" 2>&1 | grep -q 'glavavtocrimea.ru'; then
-            cat original >"$file"
-            docker kill --signal=USR1 "$c"
-            exit 1
-          fi
-          curl -sS -o /dev/null -w 'Glavavto HTTP %{http_code} %{redirect_url}\n' -H "Host: $domain" http://127.0.0.1/
-          REMOTE
+          exit 1
