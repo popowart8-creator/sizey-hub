@@ -1,4 +1,4 @@
-name: Check hosting for Glavavto
+name: Deploy Glavavto
 on:
   push:
     branches: [ops/glavavto-host]
@@ -9,17 +9,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: command -v sshpass || (sudo apt-get update -qq && sudo apt-get install -y -qq sshpass)
-      - name: Check Caddy service and site mounts
+      - name: Publish verified static files and reload Caddy
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSHPASS: ${{ secrets.SERVER_ROOT_PASSWORD }}
         run: |
           install -m 700 -d ~/.ssh
           python3 -c 'import os,pathlib,base64; raw=os.environ["SSH_KNOWN_HOSTS"].replace("\\n","\n").replace("\r","").replace("\ufeff",""); keys=[t for t in raw.split() if t.startswith("AAAAC3NzaC1lZDI1NTE5")]; assert len(keys)==1; key=keys[0]; decoded=base64.b64decode(key,validate=True); assert decoded[:15]==b"\x00\x00\x00\x0bssh-ed25519" and len(decoded)==51; pathlib.Path.home().joinpath(".ssh/known_hosts").write_text("95.181.213.9 ssh-ed25519 "+key+"\n")'
+          curl -fsSL https://codeload.github.com/popowart8-creator/glavavto-crimea/tar.gz/b2bf5657a57b689bb6a19a6d239c867b6b489c0a -o site.tar.gz
+          echo "4926212e01f736641fcc9717e5d5236bb65bd09a2e81d76fa321754aba44916c  site.tar.gz" | sha256sum -c -
+          sshpass -e ssh -o StrictHostKeyChecking=yes root@95.181.213.9 "umask 077; cat > /root/glavavto-b2bf565.tgz" <site.tar.gz
           sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 root@95.181.213.9 'sh -s' <<'REMOTE'
-          systemctl is-active caddy || true
-          docker ps --format '{{.Names}} {{.Ports}}' | grep -E 'caddy|:443->' || true
-          for c in $(docker ps --format '{{.Names}} {{.Ports}}' | awk '/:443->/{print $1}'); do
-            docker inspect --format '{{range .Mounts}}{{println .Source .Destination}}{{end}}' "$c"
+          set -eu
+          c=sizey-proxy
+          file=/opt/sizey/proxy/Caddyfile
+          domain=glavavtocrimea.ru
+          root=/data/glavavto-b2bf565
+          work=$(mktemp -d)
+          mkdir -m 755 "$work/site"
+          cd "$work"
+          echo "4926212e01f736641fcc9717e5d5236bb65bd09a2e81d76fa321754aba44916c  /root/glavavto-b2bf565.tgz" | sha256sum -c -
+          tar xzf /root/glavavto-b2bf565.tgz -C site --strip-components=1 --no-same-owner
+          test -s site/index.html
+          docker exec "$c" mkdir -p "$root"
+          docker cp site/. "$c:$root/"
+          for f in site/*; do
+            test "$(sha256sum "$f"|cut -d' ' -f1)" = "$(docker exec "$c" cat "$root/${f##*/}"|sha256sum|cut -d' ' -f1)"
           done
+          echo "Verified all static files"
+          cp -p "$file" original
+          if grep -Fq "$domain" original; then echo "Domain already configured, exiting"; exit 1; fi
+          cp original candidate
+          printf '\n%s {\n    root * %s\n    encode gzip\n    file_server\n}\n' "$domain" "$root" >>candidate
+          docker exec -i "$c" caddy validate --config - --adapter caddyfile <candidate 2>validation.log || { echo 'Caddy validation failed'; exit 1; }
+          cmp -s original "$file"
+          echo "Backup: $work/original"
+          cat candidate >"$file"
+          if ! docker exec "$c" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>reload.log; then
+            cat original >"$file"
+            docker exec "$c" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile 2>restore.log
+            exit 1
+          fi
+          curl -sS -o /dev/null -w 'Glavavto HTTP %{http_code} %{redirect_url}\n' -H "Host: $domain" http://127.0.0.1/
+          curl -sS -o /dev/null -w 'Sizey HTTPS %{http_code}\n' --resolve sizey.ru:443:127.0.0.1 https://sizey.ru/
           REMOTE
