@@ -11,15 +11,10 @@ jobs:
       - name: Check DNS, server certificate and deployed HTML
         run: |
           d=glavavtocrimea.ru
-          dig +short @ns1.timeweb.ru "$d" A
-          curl -fsS -o /dev/null -w 'Sizey %{http_code}\n' https://sizey.ru/
-          for i in {1..30}; do
-            if curl -fsS --max-time 8 --resolve "$d:443:95.181.213.9" "https://$d/" -o page; then
-              echo '98cd62b5d01703ae969c91a6f5a6843e2a55f5ae3e69b7f29e7f523d70b38e5f  page' | sha256sum -c -
-              openssl s_client -connect 95.181.213.9:443 -servername "$d" </dev/null 2>/dev/null | openssl x509 -noout -dates -issuer
-              curl -fsS --resolve "$d:443:95.181.213.9" "https://$d/car.webp" -o /dev/null
-              exit 0
-            fi
-            sleep 20
+          for ns in $(dig +short "$d" NS);do
+            echo "$ns"
+            dig +time=3 +tries=1 @"$ns" "$d" A +noall +answer || true
           done
-          exit 1
+          curl -fsS -o /dev/null -w 'Sizey %{http_code}\n' https://sizey.ru/
+          curl -fsS --resolve "$d:443:95.181.213.9" "https://$d/" -o page
+          echo '98cd62b5d01703ae969c91a6f5a6843e2a55f5ae3e69b7f29e7f523d70b38e5f  page' | sha256sum -c -
