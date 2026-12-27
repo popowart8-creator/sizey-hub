@@ -16,16 +16,16 @@ jobs:
         run: |
           install -m 700 -d ~/.ssh
           python3 -c 'import os,pathlib,base64; raw=os.environ["SSH_KNOWN_HOSTS"].replace("\\n","\n").replace("\r","").replace("\ufeff",""); keys=[t for t in raw.split() if t.startswith("AAAAC3NzaC1lZDI1NTE5")]; assert len(keys)==1; key=keys[0]; decoded=base64.b64decode(key,validate=True); assert decoded[:15]==b"\x00\x00\x00\x0bssh-ed25519" and len(decoded)==51; pathlib.Path.home().joinpath(".ssh/known_hosts").write_text("95.181.213.9 ssh-ed25519 "+key+"\n")'
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/popowart8-creator/glavavto-crimea/c602738fcb77bd8d113408dbf969865d7996c5c3/index.html -o index.html
-          echo 'd2635d79a1e74249dd627abd8e30414914a87bd106b1cae43d5213279cbc91b6  index.html' | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/popowart8-creator/glavavto-crimea/de0ffdfeab5cca795e9479a9be69b96960b24ebb/index.html -o index.html
+          echo '66b4d6afdb26561676eb23a9f1e31129d919422d7ccef5e9086136e5dd6ce4c1  index.html' | sha256sum -c -
           sshpass -e ssh -o StrictHostKeyChecking=yes root@95.181.213.9 'set -eu
             dir=/var/lib/docker/volumes/proxy_caddy_data/_data/glavavto-b2bf565
             cd "$dir"
             tmp=$(mktemp .update.XXXXXXXX)
             cat >"$tmp"
-            echo "d2635d79a1e74249dd627abd8e30414914a87bd106b1cae43d5213279cbc91b6  $tmp" | sha256sum -c -
-            cp -p index.html /root/glavavto-before-c602738fcb77bd8d113408dbf969865d7996c5c3.html
+            echo "66b4d6afdb26561676eb23a9f1e31129d919422d7ccef5e9086136e5dd6ce4c1  $tmp" | sha256sum -c -
+            cp -p index.html /root/glavavto-before-de0ffdfeab5cca795e9479a9be69b96960b24ebb.html
             chmod 644 "$tmp"
             mv -f "$tmp" index.html' <index.html
           curl -fsS https://glavavtocrimea.ru/ -o live.html
-          echo 'd2635d79a1e74249dd627abd8e30414914a87bd106b1cae43d5213279cbc91b6  live.html' | sha256sum -c -
+          echo '66b4d6afdb26561676eb23a9f1e31129d919422d7ccef5e9086136e5dd6ce4c1  live.html' | sha256sum -c -
